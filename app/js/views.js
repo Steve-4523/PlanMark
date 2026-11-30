@@ -33,7 +33,7 @@ body.dl .p2bar{background:#1f1f1f}
 .pnDiv.h{cursor:row-resize}
 .p2bar{display:flex;align-items:stretch;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0}
 .vw2{flex:1;overflow:auto;background:var(--canvas);position:relative;min-height:0}
-.pages2{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;width:max-content;min-width:100%;position:relative}
+.pages2{display:flex;flex-direction:column;align-items:center;gap:18px;padding:var(--oy,24px) var(--ox,24px);width:max-content;min-width:100%;position:relative}
 .pg2{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);flex-shrink:0}
 .pg2 canvas,.pg2 svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .pg2 svg{overflow:visible}
@@ -423,6 +423,7 @@ function bindBar(el,slotFn){
   const t=e.target.closest('[data-tid]');if(t){const fi=tabs.findIndex(x=>x.id===id),ti=tabs.findIndex(x=>x.id===+t.dataset.tid);if(fi>=0&&ti>=0){const[m]=tabs.splice(fi,1);tabs.splice(ti,0,m)}}renderTabs()});
  el.addEventListener('dragend',()=>{dragTab=null;$$('.dtab.dragover').forEach(x=>x.classList.remove('dragover'));$$('.dragin').forEach(x=>x.classList.remove('dragin'))})}
 function bindPane(P,w){P.wrap=w;P.bar=w.querySelector('.tabBar2');P.v=w.querySelector('.vw2');P.cont=w.querySelector('.pages2');const v2=P.v;
+ try{new ResizeObserver(()=>panRoom(P.v,P.cont)).observe(P.v);panRoom(P.v,P.cont)}catch(e){}   // room to pan past the edge, as in the main pane
  bindBar(P.bar,()=>{const s=slotOf(P);return s==null?-1:s});
  // clicking anywhere in another pane makes it the active pane
  v2.addEventListener('pointerdown',e=>{if(!P2.on||e.pointerType==='touch'||slotOf(P)==null)return;const L=e.button===0;if(L){e.preventDefault();e.stopPropagation()}

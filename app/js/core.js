@@ -293,6 +293,11 @@ function applyHandle(m,k,pt,orig){const i=+k.slice(1);
 
 /* ---------- rendering pages ---------- */
 const viewer=$('#viewer'),pagesEl=$('#pages');
+/* Pan past the edge (1.6.7): room is left all round the sheets, half the window each way, so the edge of the paper can be
+   brought to the middle of the screen, as in Bluebeam. The room follows the window's size; what is on screen stays put. */
+function panRoom(v,box){if(!v||!box)return;const ox=Math.max(24,Math.round(v.clientWidth/2)),oy=Math.max(24,Math.round(v.clientHeight/2)),px=parseFloat(box.style.getPropertyValue('--ox'))||24,py=parseFloat(box.style.getPropertyValue('--oy'))||24;
+ if(ox===px&&oy===py)return;const l=v.scrollLeft,t=v.scrollTop;box.style.setProperty('--ox',ox+'px');box.style.setProperty('--oy',oy+'px');v.scrollLeft=l+ox-px;v.scrollTop=t+oy-py}
+try{new ResizeObserver(()=>panRoom(viewer,pagesEl)).observe(viewer);panRoom(viewer,pagesEl)}catch(e){}
 function redrawPage(n){const p=S.pages[n-1];if(!p)return;let h='';
  for(const f of H.under)try{h+=f(n,p)||''}catch(e){console.warn(e)}
  for(const m of S.markups)if(m.page===n&&!m.hidden)h+=markupSvg(m);

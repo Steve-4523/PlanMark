@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.6.6';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.6.7';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -531,8 +531,11 @@ function updStatus(){const st=$('#status');if(!st)return;let w=$('#wsStat');if(!
  $('#wsReuse').onclick=()=>{S.lock=!S.lock;updateRibbon();updStatus()};$('#wsMode').onclick=()=>{P.viewMode=!P.viewMode;saveP();if(P.viewMode)setTool('select');toast(P.viewMode?'View mode — editing is off':'Markup mode')}}
 
 /* ===================== text auto-size ===================== */
-function autoSize(){if(!P.autoSize)return;let ch=false;for(const m of S.markups){if(m.type!=='text'||!m.text||m.locked)continue;const b=normBox(m.pts[0],m.pts[1]),fs=m.style.fontSize||12,pad=Math.max(3,fs*.35),need=wrap(m.text,b[2]-b[0]-pad*2,fs,{font:m.style.font,bold:m.style.bold,italic:m.style.italic}).length*fs*1.2+pad*2;
- if(m.boxText===m.text&&need<=b[3]-b[1]+.5)continue;   // a box read from another app keeps the size its author gave it, until its words are changed or no longer fit
+function autoSize(){if(!P.autoSize)return;let ch=false;for(const m of S.markups){if(m.type!=='text'||!m.text||m.locked)continue;let b=normBox(m.pts[0],m.pts[1]);const fs=m.style.fontSize||12,pad=Math.max(3,fs*.35),st={font:m.style.font,bold:m.style.bold,italic:m.style.italic};
+ // a note read from another app comes with the box its author drew, often far bigger than its words: it is fitted to the words,
+ // once (width too; never wider than it was). From 1.6.2 to 1.6.6 such boxes were left at their full size.
+ if(m.boxText!=null){if(m.boxText===m.text){const w=Math.max(...wrap(m.text,b[2]-b[0]-pad*2,fs,st).map(l=>tw(l,fs,st.bold,st.font,st.italic)))+pad*2+2;if(w<b[2]-b[0]-.5){m.pts=[[b[0],b[1]],[b[0]+w,b[3]]];b=normBox(m.pts[0],m.pts[1]);ch=true;redrawPage(m.page)}}delete m.boxText}
+ const need=wrap(m.text,b[2]-b[0]-pad*2,fs,st).length*fs*1.2+pad*2;
  if(Math.abs((b[3]-b[1])-need)>.5&&need>fs){m.pts=[[b[0],b[1]],[b[2],b[1]+need]];ch=true;redrawPage(m.page)}}return ch}
 
 /* ===================== session memory (reopen last files) ===================== */
