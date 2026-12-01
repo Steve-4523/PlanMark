@@ -423,7 +423,7 @@ function bindBar(el,slotFn){
   const t=e.target.closest('[data-tid]');if(t){const fi=tabs.findIndex(x=>x.id===id),ti=tabs.findIndex(x=>x.id===+t.dataset.tid);if(fi>=0&&ti>=0){const[m]=tabs.splice(fi,1);tabs.splice(ti,0,m)}}renderTabs()});
  el.addEventListener('dragend',()=>{dragTab=null;$$('.dtab.dragover').forEach(x=>x.classList.remove('dragover'));$$('.dragin').forEach(x=>x.classList.remove('dragin'))})}
 function bindPane(P,w){P.wrap=w;P.bar=w.querySelector('.tabBar2');P.v=w.querySelector('.vw2');P.cont=w.querySelector('.pages2');const v2=P.v;
- try{new ResizeObserver(()=>panRoom(P.v,P.cont)).observe(P.v);panRoom(P.v,P.cont)}catch(e){}   // room to pan past the edge, as in the main pane
+ try{const ro=new ResizeObserver(()=>panRoom(P.v,P.cont));ro.observe(P.v);ro.observe(P.cont);panRoom(P.v,P.cont)}catch(e){}   // room to pan past the edge, as in the main pane
  bindBar(P.bar,()=>{const s=slotOf(P);return s==null?-1:s});
  // clicking anywhere in another pane makes it the active pane
  v2.addEventListener('pointerdown',e=>{if(!P2.on||e.pointerType==='touch'||slotOf(P)==null)return;const L=e.button===0;if(L){e.preventDefault();e.stopPropagation()}
