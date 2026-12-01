@@ -295,9 +295,11 @@ function applyHandle(m,k,pt,orig){const i=+k.slice(1);
 const viewer=$('#viewer'),pagesEl=$('#pages');
 /* Pan past the edge (1.6.7): room is left all round the sheets, half the window each way, so the edge of the paper can be
    brought to the middle of the screen, as in Bluebeam. The room follows the window's size; what is on screen stays put. */
-function panRoom(v,box){if(!v||!box)return;const ox=Math.max(24,Math.round(v.clientWidth/2)),oy=Math.max(24,Math.round(v.clientHeight/2)),px=parseFloat(box.style.getPropertyValue('--ox'))||24,py=parseFloat(box.style.getPropertyValue('--oy'))||24;
+// No sheets open (start screen): no room is added. Rounding half an odd width up made the empty page 1px wider than the window,
+// a scroll bar came and went every frame and the start screen flickered (1.6.8). Half is rounded down for the same reason.
+function panRoom(v,box){if(!v||!box)return;const has=box.childElementCount>0,ox=has?Math.max(24,Math.floor(v.clientWidth/2)):24,oy=has?Math.max(24,Math.floor(v.clientHeight/2)):24,px=parseFloat(box.style.getPropertyValue('--ox'))||24,py=parseFloat(box.style.getPropertyValue('--oy'))||24;
  if(ox===px&&oy===py)return;const l=v.scrollLeft,t=v.scrollTop;box.style.setProperty('--ox',ox+'px');box.style.setProperty('--oy',oy+'px');v.scrollLeft=l+ox-px;v.scrollTop=t+oy-py}
-try{new ResizeObserver(()=>panRoom(viewer,pagesEl)).observe(viewer);panRoom(viewer,pagesEl)}catch(e){}
+try{const ro=new ResizeObserver(()=>panRoom(viewer,pagesEl));ro.observe(viewer);ro.observe(pagesEl);panRoom(viewer,pagesEl)}catch(e){}   // the sheets too: the room comes when a set is opened
 function redrawPage(n){const p=S.pages[n-1];if(!p)return;let h='';
  for(const f of H.under)try{h+=f(n,p)||''}catch(e){console.warn(e)}
  for(const m of S.markups)if(m.page===n&&!m.hidden)h+=markupSvg(m);
