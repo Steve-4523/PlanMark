@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.6.8';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.7.2';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -294,6 +294,7 @@ let thT=0;function thumbMarkups(){clearTimeout(thT);thT=setTimeout(()=>{if($('#p
  s.innerHTML=(P.thumbMarkups?S.markups.filter(m=>m.page===n&&!m.hidden).map(m=>{try{return prims(m).filter(q=>q.k==='p').map(primSvg).join('')}catch(e){return''}}).join(''):'')+'<rect class="wsView" fill="rgba(61,139,253,.07)" stroke="#3d8bfd" stroke-width="0" width="0" height="0"/>'});updViewRect()},120)}
 let vrRaf=0;function updViewRect(){if(vrRaf)return;vrRaf=requestAnimationFrame(()=>{vrRaf=0;if(!P.thumbView||!S.pages.length)return;const vr=viewer.getBoundingClientRect();
  $$('#pane-pages .thumb').forEach(t=>{const s=t.querySelector('svg.wsTh'),r=s&&s.querySelector('.wsView');if(!r)return;const p=S.pages[+t.dataset.p-1];if(!p){return}const pr=p.el.getBoundingClientRect();
+  if(!pr.width||!pr.height){r.setAttribute('width',0);r.setAttribute('height',0);r.setAttribute('stroke-width',0);return}   // a page that is not on show (one-page view, the other pages): no "you are here" box on its thumbnail
   const x0=clamp((vr.left-pr.left)/S.zoom,0,p.w),y0=clamp((vr.top-pr.top)/S.zoom,0,p.h),x1=clamp((vr.right-pr.left)/S.zoom,0,p.w),y1=clamp((vr.bottom-pr.top)/S.zoom,0,p.h);
   const vis=x1>x0&&y1>y0&&(x1-x0)*(y1-y0)<p.w*p.h*.8;/* no box when most of the page is in view */r.setAttribute('x',x0);r.setAttribute('y',y0);r.setAttribute('width',vis?x1-x0:0);r.setAttribute('height',vis?y1-y0:0);r.setAttribute('stroke-width',vis?p.w/90:0)})})}
 

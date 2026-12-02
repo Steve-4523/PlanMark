@@ -320,7 +320,12 @@ async function allPages(){if(!S.pdf)return;const N=S.pages.length,res=[];let sto
  if(set)afterApply();
  modal('Scale on every page',`<div style="margin-bottom:8px">${set} of ${N} pages set from their own sheet${vps?`, with ${vps} detail viewport${vps>1?'s':''}`:''}.</div><div style="max-height:50vh;overflow:auto"><table style="font-size:12px;border-collapse:collapse;width:100%">${rows.map(([n,t,c])=>`<tr><td style="padding:3px 8px;white-space:nowrap;color:var(--mut)">${n?esc(pgName(n)):''}</td><td style="padding:3px 8px;${c==='warn'?'color:#e3a008':''}">${t}</td></tr>`).join('')}</table></div>`,[{label:'OK',pri:1}])}
 async function check(){hideBar();if(!S.pdf||!S.pages.length)return;const n=S.cur,key=S.fileKey+'|'+n;if(S.scales[n]||S.scales.all||dismissed.has(key))return;
- const my=++busy;await idle();if(my!==busy||S.cur!==n)return;let p;try{p=await propose(n)}catch(e){return}if(my!==busy||S.cur!==n||S.scales[n]||S.scales.all)return;if(p&&p.sc)showBar(p);measNote()}
+ const my=++busy;await idle();if(my!==busy||S.cur!==n)return;
+ // A scanned page the size of office paper (letter, legal, A4) is a document, not a drawing: it is not read with text
+ // recognition just because it came on screen. Paging through a 500-page scanned book did that for every page, which is slow
+ // and heavy on memory. Tools ▸ Check scale and "every page" still read it when asked.
+ try{const pg=S.pages[n-1],rd0=await readPage(n);if(my!==busy||S.cur!==n)return;if(!rd0.items.length&&pg&&Math.max(pg.w,pg.h)<=1010&&Math.min(pg.w,pg.h)<=620)return}catch(e){}
+ let p;try{p=await propose(n)}catch(e){return}if(my!==busy||S.cur!==n||S.scales[n]||S.scales.all)return;if(p&&p.sc)showBar(p);measNote()}
 let t=0;const later=()=>{clearTimeout(t);t=setTimeout(check,700)};
 H.open.push(()=>{cache.clear();tcache.clear();last.clear();tbDone.clear();hideBar();later()});
 setInterval(()=>{const b=document.getElementById('sdBar');if(b&&S.pdf&&!b.querySelector('[data-a=stop]')){try{const sc=scaleFor(S.cur);if(sc&&!sc.none)hideBar()}catch(e){}if(preview&&preview.page!==S.cur||b.dataset.page&&+b.dataset.page!==S.cur)hideBar()}if(S.pdf&&!document.getElementById('sdBar'))later.last!==S.cur&&(later.last=S.cur,later())},1000);

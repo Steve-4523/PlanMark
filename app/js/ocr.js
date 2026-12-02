@@ -18,7 +18,7 @@ async function hasText(n){const pg=await S.pdf.getPage(n);const tc=await pg.getT
 async function ocrPage(n){const w=await getWorker(),p=S.pages[n-1],pg=await S.pdf.getPage(n);
  const s=Math.min(300/72,Math.sqrt(22e6/(p.w*p.h)));const vp=pg.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;
- const{data}=await w.recognize(c,{},{text:true,blocks:true});const words=[];
+ const{data}=await w.recognize(c,{},{text:true,blocks:true});c.width=c.height=0;const words=[];
  const walk=o=>{if(!o)return;if(Array.isArray(o)){o.forEach(walk);return}if(o.words){for(const wd of o.words)addW(wd)}else for(const k of['blocks','paragraphs','lines'])if(o[k])walk(o[k])};
  const addW=wd=>{if(!wd.text||!wd.text.trim()||wd.confidence<35)return;const b=wd.bbox,vx0=b.x0/s,vy0=b.y0/s,vx1=b.x1/s,vy1=b.y1/s;const[px,py]=p.vp.convertToPdfPoint(vx0,vy1);
   words.push({str:wd.text.trim(),x:px,y:py,w:vx1-vx0,h:vy1-vy0,rot:false,ocr:1,vb:[vx0,vy0,vx1,vy1]})};
@@ -35,7 +35,7 @@ async function ocrRegion(n,box,dpi,opt){opt=opt||{};const w=await getWorker(),pg
   if(L<1e9)for(let y=0;y<H;y++){let st=-1;for(let x=0;x<=W;x++){const on=x<W&&b[y*W+x];if(on&&st<0)st=x;else if(!on&&st>=0){if(x-st>=L)for(let q=st;q<x;q++)kill[y*W+q]=1;st=-1}}}
   if(L<1e9)for(let x=0;x<W;x++){let st=-1;for(let y=0;y<=H;y++){const on=y<H&&b[y*W+x];if(on&&st<0)st=y;else if(!on&&st>=0){if(y-st>=L)for(let q=st;q<y;q++)kill[q*W+x]=1;st=-1}}}
   for(let j=0,i=0;j<b.length;j++,i+=4){const v=b[j]&&!kill[j]?0:255;d[i]=d[i+1]=d[i+2]=v}ctx.putImageData(im,0,0)}catch(e){}
- const{data}=await w.recognize(c,{},{text:true,blocks:true});const words=[];
+ const{data}=await w.recognize(c,{},{text:true,blocks:true});c.width=c.height=0;const words=[];
  const add=wd=>{if(!wd.text||!wd.text.trim()||wd.confidence<30)return;const b=wd.bbox;words.push({str:wd.text.trim(),conf:wd.confidence,vb:[box[0]+b.x0/k,box[1]+b.y0/k,box[0]+b.x1/k,box[1]+b.y1/k]})};
  const walk=o=>{if(!o)return;if(Array.isArray(o)){o.forEach(walk);return}if(o.words){for(const wd of o.words)add(wd)}else for(const kk of['blocks','paragraphs','lines'])if(o[kk])walk(o[kk])};
  if(data.words&&data.words.length)data.words.forEach(add);else walk(data.blocks);c.width=c.height=1;return words}
