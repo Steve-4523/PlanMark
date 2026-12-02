@@ -51,6 +51,9 @@ async function checkTakeoff(){
   if(c.state==='bad')probs.push('the written dimensions disagree with this scale');
   bad.push(...noScale,...mis,...(c.state==='bad'?here:[]));
   rows.push({n,c,count:here.length,probs})}
+ // each measurement against the sizes written on the plan, and who has checked it (takeoffproof.js)
+ const TP=window.PMTakeoffProof;let pr=null;try{if(TP)pr=await TP.checkAll(ms)}catch(e){}
+ if(pr&&pr.conflicts.length){bad.push(...pr.conflicts);for(const r of rows){const k=pr.conflicts.filter(m=>m.page===r.n).length;if(k)r.probs.push(`${k} disagree${k>1?'':'s'} with a size written on the plan`)}}
  // totals by subject (only measurements with a real scale)
  const tot=new Map();
  for(const m of ms){const s=mScale(m);if(!s||s.none)continue;const r=measOf(m);if(!r||r.kind==='angle')continue;
@@ -61,9 +64,12 @@ async function checkTakeoff(){
  const body=`<div style="margin-bottom:8px">${allOk?'<span style="color:#3fb950">✓</span> Every page with measurements has a scale, and the written dimensions on each sheet agree with it.':
    uniq.length?`<span style="color:#e3a008">⚠</span> ${uniq.length} measurement${uniq.length>1?'s':''} should be fixed before these numbers go into a sheet.`:
    'No problems found, but some pages have no written dimensions to check the scale against. Check one known size by hand on those pages.'}</div>
+  ${pr?`<div style="margin-bottom:8px">${pr.unchecked.length?`<span style="color:#e3a008">⚠</span> ${pr.unchecked.length} of ${ms.length} measurements are not ticked as checked yet (Properties › Measure › Takeoff proof).`:`<span style="color:#3fb950">✓</span> All ${ms.length} measurements are ticked as checked.`}${pr.matched.length?` ${pr.matched.length} agree with a size written on the plan.`:''}</div>`:''}
   <div style="max-height:32vh;overflow:auto"><table style="font-size:12px;border-collapse:collapse;width:100%">${rows.map(r=>`<tr><td style="padding:3px 6px;vertical-align:top">${icon(r)}</td><td style="padding:3px 6px;white-space:nowrap;vertical-align:top">${esc(pgName(r.n))}</td><td style="padding:3px 6px">${esc(r.c.text)} · ${r.count} measurement${r.count>1?'s':''}${r.probs.length?`<div style="color:#e3a008">${r.probs.map(esc).join('; ')}</div>`:''}</td></tr>`).join('')}</table></div>
   ${tot.size?`<div style="margin:10px 0 4px;font-weight:600">Totals${uniq.length?' <span style="font-weight:400;color:#e3a008">(not right until the problems are fixed)</span>':''}</div><div style="max-height:26vh;overflow:auto"><table style="font-size:12px;border-collapse:collapse;width:100%">${[...tot].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>{const[s,u]=k.split('|');return`<tr><td style="padding:2px 6px">${esc(s)}</td><td style="padding:2px 6px;text-align:right;white-space:nowrap">${esc(fmtNum(v,2))} ${esc(u)}</td></tr>`}).join('')}</table></div>`:''}`;
  const btns=[{label:'Close',cancel:uniq.length?1:0,pri:uniq.length?0:1}];
+ if(TP)btns.unshift({label:'Proof report (PDF)…',fn:()=>{setTimeout(()=>TP.reportDialog(),0)}});
+ if(pr&&pr.unchecked.length)btns.unshift({label:'Select the unchecked',fn:()=>{setSel(pr.unchecked.map(m=>m.id));const m=pr.unchecked[0];try{scrollToBox(m.page,bboxOf(m))}catch(e){}}});
  if(uniq.length)btns.unshift({label:'Select the problems',pri:1,fn:()=>{setSel(uniq.map(m=>m.id));const m=uniq[0];try{scrollToBox(m.page,bboxOf(m))}catch(e){}}});
  modal('Check takeoff',body,btns)}
 window.PM_EXTRA_CMDS_TOCHK=()=>[{id:'to:check',menu:'Tools',label:'Check takeoff…',key:'',run:checkTakeoff}];

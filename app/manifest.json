@@ -1,10 +1,10 @@
 {
  "app": "PlanMark",
- "version": "1.6.9",
+ "version": "1.7.0",
  "minShell": "1.0.0",
- "notes": "New: Tools > Check takeoff checks every page with measurements (scale set, written dimensions agree) and lists the totals. Lengths and areas can no longer be measured on a page with no scale.",
+ "notes": "New: a takeoff you can verify. Each measurement is compared with the sizes written on the plan along it (matches in green, disagreements flagged orange), can be ticked as Checked (moving it clears the tick), and Tools > Takeoff proof report (PDF) shows every number with a picture of where it was measured. Check takeoff lists both.",
  "files": {
-  "index.html": "5fb75371703c786f7c9c971a64e669a2878267c8538004f6f55b6d1ca5a3fa8d",
+  "index.html": "bb764e035570ed43600112881d05748e133717159fefa26423a4b6e7a01e2943",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
   "js/account.js": "80b1352e8cc45098033e039e8efad743f3e5cf5fc493351a7f89362e9bccc21c",
   "js/auto.js": "0baba16b744cef0738edae8af45b931fee7dbd0859fef02588b67c9e0a8c1607",
@@ -56,15 +56,16 @@
   "js/studio.js": "40722b9467be364724490d0a58162bfcd7007927ea96df7f773aee1e2baef920",
   "js/styles2.js": "007994d8d17651c0363cb7d05c136443daa72ad91745e5865c39bf47fd50f8c9",
   "js/takeoff2.js": "a5b472611098ccbd652132ec6e2750b0384b0dfe8c58bf3c64a9428c1c61e076",
-  "js/takeoffcheck.js": "2d37afd1b0d4b0a1fe0a3672d7c8b1af8b9b7be73870a0c771760a6ad6cd39d8",
+  "js/takeoffcheck.js": "a25659ac1c748de2a040c5fd2fbdc3a123da388a6e42435846a9f99ebd29f4e7",
+  "js/takeoffproof.js": "f8325856c5d629a7459e0b330d73756669e966f261eec93e2ac69baf42616628",
   "js/textsel.js": "9aad908ded629a99088757d16a98445d4523f24260439863c7630cbb08f0f273",
   "js/tips.js": "1b3c8a69af0e754427fe0e89c1663db2810653be3683671fc6020c3559728f6f",
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "a5c58b30064b95ac859c1c4562fa6b583baf2a49a8bc49e678b23aa84ec56023",
   "js/views.js": "99e0dc78bafbd96bd2c4478700569c964faff63a7d72f02065c1aaf4265907aa",
   "js/workspace.js": "e386ef44f8ece4e8d016865ba3fd70fd691efafd0472c21e6f1e62744acd9bea",
+  "img/icon-512.png": "27800ebf7351b902204050570406f8c838e5ff9d410514014cb04ca170365fd9",
   "img/icon-180.png": "2ed8b8fa65c3d9a44f30adcd39df1ebc3dd673d846d5fbadaf3e43e7a8db82ee",
-  "img/icon-32.png": "0b42f6ee2ff38a3ec6eb32d837dd32da7e5d1c2e41f41b9da335de76d27333d4",
-  "img/icon-512.png": "27800ebf7351b902204050570406f8c838e5ff9d410514014cb04ca170365fd9"
+  "img/icon-32.png": "0b42f6ee2ff38a3ec6eb32d837dd32da7e5d1c2e41f41b9da335de76d27333d4"
  }
 }
