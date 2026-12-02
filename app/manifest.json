@@ -1,10 +1,10 @@
 {
  "app": "PlanMark",
- "version": "1.7.0",
+ "version": "1.7.1",
  "minShell": "1.0.0",
- "notes": "New: a takeoff you can verify. Each measurement is compared with the sizes written on the plan along it (matches in green, disagreements flagged orange), can be ticked as Checked (moving it clears the tick), and Tools > Takeoff proof report (PDF) shows every number with a picture of where it was measured. Check takeoff lists both.",
+ "notes": "New: Ctrl+V pastes a picture from the clipboard (Snipping Tool, Print Screen, a copied image) right onto the drawing, where the mouse is, like Bluebeam. It becomes a normal picture markup you can move, resize, crop or undo.",
  "files": {
-  "index.html": "bb764e035570ed43600112881d05748e133717159fefa26423a4b6e7a01e2943",
+  "index.html": "9ee24b2d204f1a83c4e961edc5787ccd59ef3c33e26022b60a061e1df347305a",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
   "js/account.js": "80b1352e8cc45098033e039e8efad743f3e5cf5fc493351a7f89362e9bccc21c",
   "js/auto.js": "0baba16b744cef0738edae8af45b931fee7dbd0859fef02588b67c9e0a8c1607",
@@ -66,6 +66,7 @@
   "js/workspace.js": "e386ef44f8ece4e8d016865ba3fd70fd691efafd0472c21e6f1e62744acd9bea",
   "img/icon-512.png": "27800ebf7351b902204050570406f8c838e5ff9d410514014cb04ca170365fd9",
   "img/icon-180.png": "2ed8b8fa65c3d9a44f30adcd39df1ebc3dd673d846d5fbadaf3e43e7a8db82ee",
-  "img/icon-32.png": "0b42f6ee2ff38a3ec6eb32d837dd32da7e5d1c2e41f41b9da335de76d27333d4"
+  "img/icon-32.png": "0b42f6ee2ff38a3ec6eb32d837dd32da7e5d1c2e41f41b9da335de76d27333d4",
+  "js/pasteimg.js": "3b25caf5c39d2c7506c6c23d359ce6a54ecefa99769296db123e4c8e25f8db01"
  }
 }
