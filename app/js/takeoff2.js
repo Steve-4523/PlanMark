@@ -135,10 +135,51 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function fillOutset(pts,d){for(let i=0;pts.length>3&&i<pts.length;){const a=pts[(i-1+pts.length)%pts.length],p=pts[i],b=pts[(i+1)%pts.length],x1=p[0]-a[0],y1=p[1]-a[1],x2=b[0]-p[0],y2=b[1]-p[1];if(Math.abs(x1*y2-y1*x2)<.02*Math.hypot(x1,y1)*Math.hypot(x2,y2)&&x1*x2+y1*y2>0)pts=pts.filter((_,j)=>j!==i);else i++}const n=pts.length;if(n<3||!d)return pts;let A=0;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;
  return pts.map((p,i)=>{const a=pts[(i-1+n)%n],b=pts[(i+1)%n];const e1=[p[0]-a[0],p[1]-a[1]],e2=[b[0]-p[0],b[1]-p[1]],l1=Math.hypot(...e1)||1,l2=Math.hypot(...e2)||1;
   const n1=[e1[1]/l1*sg,-e1[0]/l1*sg],n2=[e2[1]/l2*sg,-e2[0]/l2*sg];let nx=n1[0]+n2[0],ny=n1[1]+n2[1];const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;const c=Math.max(.35,n1[0]*nx+n1[1]*ny);return[p[0]+nx*d/c,p[1]+ny*d/c]})}
+/* ---- Dynamic Fill that follows the walls (1.7.4) ----
+   The old fill stopped at the first line it met: a dimension line, a truss line, a note leader. A room is bounded by its
+   walls, so this one looks only at what is drawn thick and solid (wall poché), and:
+   - windows and sliders (thin lines running along a wall, between two stretches of that wall) count as wall;
+   - door openings are not walked through (anything narrower than about 3'-6" is treated as closed);
+   - everything thin inside the room (dimensions, notes, joist lines, fixtures) is ignored.
+   Returns the filled mask, or null when that does not give a closed room (then the old line-by-line fill is used). */
+function distTo(src,W,H){const N=W*H,d=new Uint16Array(N),INF=60000;for(let i=0;i<N;i++)d[i]=src[i]?0:INF;   // chamfer 3-4 distance (px*3) to the nearest set pixel
+ for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){let v=d[i];if(!v)continue;if(x>0&&d[i-1]+3<v)v=d[i-1]+3;if(y>0){if(d[i-W]+3<v)v=d[i-W]+3;if(x>0&&d[i-W-1]+4<v)v=d[i-W-1]+4;if(x<W-1&&d[i-W+1]+4<v)v=d[i-W+1]+4}d[i]=v}
+ for(let y=H-1;y>=0;y--)for(let x=W-1,i=y*W+W-1;x>=0;x--,i--){let v=d[i];if(!v)continue;if(x<W-1&&d[i+1]+3<v)v=d[i+1]+3;if(y<H-1){if(d[i+W]+3<v)v=d[i+W]+3;if(x<W-1&&d[i+W+1]+4<v)v=d[i+W+1]+4;if(x>0&&d[i+W-1]+4<v)v=d[i+W-1]+4}d[i]=v}
+ return d}
+function wallFill(ink,W,H,k,pt,sc){const N=W*H,m=sc&&!sc.none&&sc.perPt?1/sc.perPt:0;   // m = sheet points per metre (0 = scale not set)
+ const rW=Math.max(1,1.1*k),door=Math.min(140,Math.max(4,(m?.55*m:22)*k)),runMin=(m?.45*m:24)*k,gapMax=(m?5*m:230)*k,band=Math.max(2,Math.round(3*k));
+ // 1) what is thick: ink that survives being thinned by a wall's least half-thickness
+ const inv=new Uint8Array(N);for(let i=0;i<N;i++)inv[i]=ink[i]?0:1;const din=distTo(inv,W,H),core=new Uint8Array(N);let nc=0;for(let i=0;i<N;i++)if(din[i]>rW*3){core[i]=1;nc++}
+ if(nc<N*.0005)return null;   // no solid walls on this sheet
+ const dc=distTo(core,W,H),thick=new Uint8Array(N);for(let i=0;i<N;i++)if(ink[i]&&dc[i]<=rW*3+3)thick[i]=1;
+ // 2) windows: a gap between two long stretches of the same wall, with lines drawn along it, is wall too
+ const bridge=(horizontal)=>{const A=horizontal?W:H,B=horizontal?H:W,at=(a,b)=>horizontal?b*W+a:a*W+b;   // a runs along the wall, b across it
+  for(let b=0;b<B;b++){let runStart=-1,prevEnd=-1,prevLen=0;
+   for(let a=0;a<=A;a++){const on=a<A&&thick[at(a,b)];if(on){if(runStart<0)runStart=a}else if(runStart>=0){const len=a-runStart;
+     if(prevEnd>=0&&runStart-prevEnd<=gapMax&&runStart-prevEnd>1&&len>=runMin&&prevLen>=runMin){let hit=0;const g=runStart-prevEnd;
+      for(let q=prevEnd;q<runStart;q++){let f=0;for(let o=-band;o<=band&&!f;o++){const bb=b+o;if(bb>=0&&bb<B&&ink[at(q,bb)])f=1}hit+=f}
+      if(hit>=g*.7)for(let q=prevEnd;q<runStart;q++)add.push(at(q,b))}
+     prevEnd=a;prevLen=len;runStart=-1}}}};
+ const add=[];bridge(true);bridge(false);for(const i of add)thick[i]=1;
+ // 3) the room: space that a door-sized disc can reach from the click without passing a wall or squeezing through a doorway
+ const dw=distTo(thick,W,H),sx=Math.round(pt[0]*k),sy=Math.round(pt[1]*k);if(sx<1||sy<1||sx>=W-1||sy>=H-1)return null;const s0=sy*W+sx;if(thick[s0])return null;
+ let r=door;if(dw[s0]/3<=r+1)r=dw[s0]/3-1.5;if(r<3)return null;const lim=r*3;
+ const fl=new Uint8Array(N);let st=[s0],cnt=0;fl[s0]=1;while(st.length){const i=st.pop();cnt++;const x=i%W,y=(i/W)|0;if(x<=0||y<=0||x>=W-1||y>=H-1)return null;for(const j of[i-1,i+1,i-W,i+W])if(!fl[j]&&dw[j]>lim){fl[j]=1;st.push(j)}}
+ if(cnt>N*.6)return null;
+ // 4) back out to the wall faces and into the corners (a little further than the disc's radius, never through a wall)
+ let front=[];for(let i=0;i<N;i++)if(fl[i])front.push(i);front=front.filter(i=>!fl[i-1]||!fl[i+1]||!fl[i-W]||!fl[i+W]);
+ for(let step=0,D=Math.ceil(r)+2;step<D&&front.length;step++){const nx=[];for(const i of front){const x=i%W,y=(i/W)|0;if(x<=0||y<=0||x>=W-1||y>=H-1)return null;for(const j of[i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1])if(!fl[j]&&!thick[j]){fl[j]=1;nx.push(j)}}front=nx}
+ return fl}
+function outlineOf(fl,W,Hh){const N=W*Hh;let start=-1;for(let i=0;i<N;i++)if(fl[i]){start=i;break}if(start<0)return[];const F=(x,y)=>x>=0&&y>=0&&x<W&&y<Hh&&fl[y*W+x]===1,nb=[[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1]];
+ const x0=start%W,y0=(start/W)|0;let cx=x0,cy=y0,bx=cx-1,by=cy;const path=[[cx,cy]];for(let gd=0;gd<4e6;gd++){let kk=nb.findIndex(q=>cx+q[0]===bx&&cy+q[1]===by);if(kk<0)kk=0;let ok=false;for(let i=1;i<=8;i++){const q=nb[(kk+i)%8],nx=cx+q[0],ny=cy+q[1];if(F(nx,ny)){const pq=nb[(kk+i-1)%8];bx=cx+pq[0];by=cy+pq[1];cx=nx;cy=ny;ok=true;break}}if(!ok||(cx===x0&&cy===y0))break;path.push([cx,cy])}
+ return path}
 async function fill2(p,pt){toast('Filling…');try{const D=TO.dfill,k=Math.min(Math.max(.5,(+D.dpi||144)/72),Math.sqrt(9e6/(p.w*p.h)));const pg=await S.pdf.getPage(p.num),vp=pg.getViewport({scale:k}),W=Math.ceil(vp.width),Hh=Math.ceil(vp.height);
  const c=document.createElement('canvas');c.width=W;c.height=Hh;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,W,Hh);await pg.render({canvasContext:ctx,viewport:vp}).promise;
  if(D.useMarkups){ctx.save();ctx.scale(k,k);ctx.strokeStyle='#000';ctx.lineWidth=Math.max(1.5/k,1);for(const m of S.markups){if(m.page!==p.num||['count','note','stamp','typewriter','symbol','legend','texthl','image','space'].includes(m.type)||m.hidden)continue;for(const q of prims(m))if(q.k==='p'&&q.stroke)try{ctx.stroke(new Path2D(q.d))}catch(_){}}ctx.restore()}
  const d=ctx.getImageData(0,0,W,Hh).data,N=W*Hh,ink=new Uint8Array(N),thr=+D.edge||175;for(let i=0,j=0;i<N;i++,j+=4)ink[i]=(d[j]*.3+d[j+1]*.59+d[j+2]*.11)<thr?1:0;
+ // First try: stop at walls, not at every line (1.7.4). If the sheet has no solid walls, or the room is open, fall back to the old way below.
+ try{const fw=wallFill(ink,W,Hh,k,pt,scaleFor(p.num));if(fw){let poly=fillOutset(simplify(outlineOf(fw,W,Hh),1.3),1).map(q=>[q[0]/k,q[1]/k]);if(poly.length>3&&dist(poly[0],poly[poly.length-1])<1)poly.pop();
+   if(poly.length>=3){const out=TO.dfillOut||'area',m=newMarkup(out,p.num,poly,toolStyle(out));if(out==='volume')m.depth=S.defaults.volume.depth||0.3048;pushUndo();S.markups.push(m);commit();if(out==='space')textDialog(m,true,'text');else toast(measLabel(m)||'Area added');return}}}catch(e){console.warn('wall fill',e)}
  const gap=Math.max(0,Math.round((+D.gap||0)*k/2));const wall=gap?new Uint8Array(N):ink;if(gap){for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){if(!ink[y*W+x])continue;for(let dy=-gap;dy<=gap;dy++){const yy=y+dy;if(yy<0||yy>=Hh)continue;for(let dx=-gap;dx<=gap;dx++){const xx=x+dx;if(xx>=0&&xx<W)wall[yy*W+xx]=1}}}}
  const sx=Math.round(pt[0]*k),sy=Math.round(pt[1]*k);if(sx<0||sy<0||sx>=W||sy>=Hh)return;if(wall[sy*W+sx]){toast('Click inside the room, not on a line');return}
  const fl=new Uint8Array(N),st=[sy*W+sx];fl[sy*W+sx]=1;let cnt=0,edge=false;while(st.length){const i=st.pop();cnt++;const x=i%W,y=(i/W)|0;if(x===0||y===0||x===W-1||y===Hh-1){edge=true;break}for(const j of[i-1,i+1,i-W,i+W])if(!wall[j]&&!fl[j]){fl[j]=1;st.push(j)}}
