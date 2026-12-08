@@ -165,14 +165,14 @@ Return ONLY JSON: {"summary":"one or two sentences","findings":[{"title":"short"
  catch(e){console.error(e);closeModal();toast(e&&e.code==='rate_limited'?'Claude is busy — try again in a minute':'AI review failed: '+(e.message||e.code||e))}}
 /* ---------- ribbon: Max tools ---------- */
 function maxDialog(){const b=(id,t,d)=>`<button class="btn" id="${id}" style="border:1px solid var(--line);justify-content:flex-start;height:auto;padding:8px 10px;flex-direction:column;align-items:flex-start;white-space:normal;text-align:left"><b>${t}</b><small style="color:var(--mut)">${d}</small></button>`;
- modal('Max tools',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${b('mxAC','AutoCount','Box a symbol; find & count every match')}${b('mxDF','Dynamic Fill','Click inside rooms to measure them')}
+ modal('More tools',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${b('mxAC','AutoCount','Box a symbol; find & count every match')}${b('mxDF','Dynamic Fill','Click inside rooms to measure them')}
  ${b('mxMM','Magic Markups','Duplicate as, offset, cutout, align, copy to pages')}${b('mxLG','Legend','Live table of the page\'s markups & totals')}
  ${b('mxSP','Spaces','Name rooms; markups inside get tagged')}${b('mxRD','Redact','Draw boxes, then permanently remove content')}
  ${b('mxRA','Apply redactions','Burn in all Redact boxes')}${b('mxAI','AI drawing review','Claude checks this sheet for issues')}</div>`,[{label:'Close',cancel:1}]);
  $('#mxAC').onclick=()=>{closeModal();autoCount()};$('#mxDF').onclick=()=>{closeModal();dfillStart()};$('#mxMM').onclick=()=>{closeModal();magicDialog()};
  $('#mxLG').onclick=()=>{closeModal();setTool('legend');toast('Click where the legend goes')};$('#mxSP').onclick=()=>{closeModal();setTool('space');toast('Click the room outline · Enter to finish — or use Dynamic Fill → Space')};
  $('#mxRD').onclick=()=>{closeModal();setTool('redact',{lock:true})};$('#mxRA').onclick=()=>{closeModal();applyRedactions()};$('#mxAI').onclick=()=>{closeModal();aiReview()}}
-H.ribbon.push({label:'Max',title:'AutoCount, Dynamic Fill, Magic Markups, Legends, Spaces, Redaction, AI review',icon:'<path d="M12 2l2.4 6.6L21 9l-5.2 4.3L17.5 21 12 17.3 6.5 21l1.7-7.7L3 9l6.6-.4z"/>',fn:maxDialog});
+H.ribbon.push({label:'More tools',title:'AutoCount, Dynamic Fill, Magic Markups, Legends, Spaces, Redaction, AI review',icon:'<path d="M12 2l2.4 6.6L21 9l-5.2 4.3L17.5 21 12 17.3 6.5 21l1.7-7.7L3 9l6.6-.4z"/>',fn:maxDialog});
 IC.space='<path d="M4 4h10v6h6v10H4z" stroke-dasharray="3 2"/>';IC.legend='<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M7 9h2M11 9h6M7 13h2M11 13h6M7 17h2M11 17h6"/>';IC.redact='<rect x="3" y="7" width="18" height="10" fill="currentColor" fill-opacity=".6"/>';IC.dfill='<path d="M5 5h14v14H5z"/><path d="M9 13l2 2 4-5" />';
 IC.typewriter='<path d="M5 7V5h14v2M9 19h6M12 5v14" /><path d="M3 21h18"/>';IC.cloudplus=IC.cloud+'<path d="M17 3v4M15 5h4"/>';IC.texthl='<rect x="3" y="8" width="18" height="8" fill="currentColor" fill-opacity=".35"/><path d="M7 14l2-5 2 5M7.8 12h2.4M14 9h3a1.5 1.5 0 010 3h-3zm0 3h3.4a1.5 1.5 0 010 3H14z"/>';
 IC.underline='<path d="M7 4v7a5 5 0 0010 0V4M5 20h14"/>';IC.strikeout='<path d="M5 12h14M16 6.5A4 3 0 008 7c0 4 8 2 8 6a4 3 0 01-8 .5"/>';IC.image='<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>';
@@ -180,3 +180,18 @@ IC.eraser='<path d="M7 21h12M3.5 14.5l9-9a2 2 0 012.8 0l3.2 3.2a2 2 0 010 2.8L11
 Object.assign(KEYS,{eraser:'Shift+E',typewriter:'W',cloudplus:'Shift+C',dimension:'Shift+Alt+D',circle:'Shift+Alt+R',volume:'Shift+Alt+V'});
 window.PMAuto={autoCount,dynamicFill,magicDialog,applyRedactions,aiReview,pickRegion};
 })();
+
+/* ---------- Cutout as a tool (1.7.3): press Cutout in the Measure panel, then draw the part to take out, inside an area.
+   The shape you draw becomes a hole in the area (or volume) it sits in, and the area's total drops by it. ---------- */
+(function(){let on=false;const inside=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ const ring=m=>{let h=m.pts;if(T[m.type]&&T[m.type].box||m.type==='rect'){const b=normBox(h[0],h[1]);h=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]}return h};
+ function start(){if(!S.pdf)return toast('Open a PDF first');if(!S.markups.some(m=>m.page===S.cur&&(m.type==='area'||m.type==='volume')))return toast('Measure an area first, then cut parts out of it');
+  setTool('area',{lock:true});on=true;toast('Cutout: click around the part to take out, inside an area · double-click or Enter to finish · Esc when done')}
+ const _st=setTool;setTool=function(t){if(t!=='area')on=false;return _st.apply(this,arguments)};
+ const _ac=afterCreate;afterCreate=function(m){const r=_ac.apply(this,arguments);if(!on||!m||m.type!=='area'||m.pts.length<3)return r;
+  try{const c=centroid(m.pts),host=S.markups.filter(x=>x!==m&&x.page===m.page&&(x.type==='area'||x.type==='volume')&&x.pts.length>2&&inside(c,ring(x))).sort((a,b)=>Math.abs(polyArea(ring(a)))-Math.abs(polyArea(ring(b))))[0];
+   if(!host){toast('That shape is not inside an area — it was kept as its own area');return r}
+   let h=m.pts.map(p=>p.slice());if((polyArea(h)>=0?1:-1)===(polyArea(host.pts)>=0?1:-1))h.reverse();host.holes=(host.holes||[]).concat([h]);host.modified=Date.now();
+   S.markups=S.markups.filter(x=>x!==m);if(S.sel&&S.sel.delete)S.sel.delete(m.id);commit();toast('Cut out — '+measLabel(host))}catch(e){console.warn(e)}
+  return r};
+ window.PMCutout={start,get on(){return on}}})();

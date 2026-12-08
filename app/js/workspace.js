@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.7.2';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.7.3';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -382,7 +382,7 @@ function buildCmds(){const c=(id,menu,label,key,run,o={})=>Object.assign({id,men
  c('d:bm','Document','Add bookmark','Ctrl+B',need(addBookmark)),c('d:scale','Document','Set scale…','',need(scaleDialog)),c('d:compare','Document','Compare documents…','',()=>runRib('Compare')),c('d:overlay','Document','Overlay pages…','',()=>runRib('Overlay')),c('d:forms','Document','Forms…','',()=>runRib('Forms')),c('d:sign','Document','Sign & seal…','',()=>runRib('Sign')),
  c('b:batch','Batch','Batch & page tools…','',()=>runRib('Batch')),c('b:ocr','Batch','Batch OCR','',need(()=>PMOCR.run(S.pages.map(p=>p.num),true))),c('b:stamp','Batch','Batch stamp…','',()=>runRib('Batch')),c('b:sign','Batch','Batch sign & seal…','',()=>window.PMSign?PMSign.batchSign():toast('Not available')),c('b:redact','Batch','Apply redactions…','',need(()=>PMAuto.applyRedactions())),
  c('t:dfill','Tools','Dynamic Fill','J',need(()=>setTool('dfill',{lock:true}))),c('t:measure','Tools','Measure (length)','',need(()=>setTool('length'))),c('t:autocount','Tools','AutoCount…','',need(()=>PMAuto.autoCount())),c('t:snap','Tools','Snapshot','G',()=>runRib('Snapshot')),c('t:attach','Tools','Attach photo / file to markup','F',needSel(()=>window.PMCapture?PMCapture.attachFiles(sel()[0]):toast('Not available'))),
- c('t:max','Tools','Max tools…','',()=>runRib('Max')),c('t:ai','Tools','AI drawing review…','',need(()=>PMAuto.aiReview())),c('t:sets','Tools','Sets','',()=>panelTab('sets')),c('t:studio','Tools','Studio sessions','',()=>panelTab('studio')),c('t:chest','Tools','Tool Chest','',()=>panelTab('chest')),c('t:report','Tools','Reports…','',()=>runRib('Report')),
+ c('t:max','Tools','More tools…','',()=>runRib('More tools')),c('t:cutout','Tools','Cutout (take a part out of an area)','',need(()=>PMCutout.start())),c('t:ai','Tools','AI drawing review…','',need(()=>PMAuto.aiReview())),c('t:sets','Tools','Sets','',()=>panelTab('sets')),c('t:studio','Tools','Studio sessions','',()=>panelTab('studio')),c('t:chest','Tools','Tool Chest','',()=>panelTab('chest')),c('t:report','Tools','Reports…','',()=>runRib('Report')),
  c('h:keys','Help','Keyboard shortcuts','',shortcutSheet),c('h:new',"Help","What's new",'',()=>banner(true)),c('h:about','Help','About PlanMark','',about)];
  for(const k of Object.keys(window).filter(k=>/^PM_EXTRA_CMDS/.test(k)&&typeof window[k]==='function'))for(const x of window[k]())list.push(c(x.id,x.menu,x.label,x.key,x.run,x));
  for(const k of Object.keys(TOOLKEYS))if(T[k])list.push(toolCmd(k,TOOLKEYS[k]));
