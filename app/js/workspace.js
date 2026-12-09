@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.7.4';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.7.5';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -270,6 +270,7 @@ function lockFit(){if(!P.lockFitWidth||!S.pages.length){viewer.style.overflowX='
 window.addEventListener('resize',()=>{lockFit();updViewRect()});
 viewer.addEventListener('wheel',e=>{if(!S.pages.length)return;
  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.2&&!e.ctrlKey&&!e.metaKey){if(P.lockFitWidth&&viewer.style.overflowX==='hidden')return;viewer.scrollLeft+=e.deltaX;e.preventDefault();e.stopImmediatePropagation();return}
+ if(e.ctrlKey&&window.PMCtrlHeld&&settings.wheelZoom&&!e.shiftKey&&!e.altKey)return;   // Ctrl held = scroll (qa1.js)
  const zoomy=e.ctrlKey||e.metaKey||(settings.wheelZoom&&!e.shiftKey);if(zoomy&&(P.reverseWheel||+P.wheelSens!==1)){e.preventDefault();e.stopImmediatePropagation();const k=(e.ctrlKey&&Math.abs(e.deltaY)<40?0.01:0.0018)*(+P.wheelSens||1);let dy=e.deltaMode===1?e.deltaY*30:e.deltaY;if(P.reverseWheel)dy=-dy;setZoom(S.zoom*Math.exp(-dy*k),anchorAt(e.clientX,e.clientY))}},{capture:true,passive:false});
 function refresh(){S.pages.forEach(p=>{p.rs=0});renderVisible();redrawAll();renderList();toast('Refreshed')}
 async function reloadDoc(){if(!S.bytes)return;const cur=S.cur,z=S.zoom;await openBytes(S.bytes,S.fileName,{markups:S.markups,scales:S.scales});setZoom(z);gotoPage(cur,true);toast('Document reloaded')}

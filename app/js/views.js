@@ -438,7 +438,8 @@ function bindPane(P,w){P.wrap=w;P.bar=w.querySelector('.tabBar2');P.v=w.querySel
  let tTap=null;v2.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!P2.on)return;if(tTap&&Math.hypot(e.clientX-tTap[0],e.clientY-tTap[1])<8)activatePane(null,slotOf(P));tTap=null});
  v2.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tTap=[e.clientX,e.clientY]});
  v2.addEventListener('scroll',()=>{p2RenderVisible(P);if(P2.sync&&!P2.lock){cancelAnimationFrame(v2._r);v2._r=requestAnimationFrame(()=>syncFromP2(P))}},{passive:true});
- v2.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||(settings.wheelZoom&&!e.shiftKey)){if(e.defaultPrevented)return;e.preventDefault();const vr=v2.getBoundingClientRect();const a=p2Anchor(P);// anchor at cursor
+ v2.addEventListener('wheel',e=>{if(e.ctrlKey&&window.PMCtrlHeld&&settings.wheelZoom&&!e.shiftKey&&!e.altKey){if(e.defaultPrevented)return;e.preventDefault();const k=e.deltaMode===1?30:1;v2.scrollTop+=e.deltaY*k;v2.scrollLeft+=e.deltaX*k;return}
+  if(e.ctrlKey||e.metaKey||(settings.wheelZoom&&!e.shiftKey)){if(e.defaultPrevented)return;e.preventDefault();const vr=v2.getBoundingClientRect();const a=p2Anchor(P);// anchor at cursor
    let an=null;for(const q of P.pages){const r=q.el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){an={n:q.num,pt:pxToPt(q.w,q.h,P.rot,e.clientX-r.left,e.clientY-r.top,P.zoom),cx:e.clientX-vr.left,cy:e.clientY-vr.top};break}}
    const k=e.ctrlKey&&Math.abs(e.deltaY)<40?0.01:0.0018;p2Zoom(P,P.zoom*Math.exp(-(e.deltaMode===1?e.deltaY*30:e.deltaY)*k),an||a)}},{passive:false});
  // pinch

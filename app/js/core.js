@@ -80,7 +80,7 @@ const RIBBON=[
 const KEYS={select:'V',pan:'Space',pen:'Shift+P',highlight:'H',line:'L',arrow:'A',polyline:'Shift+N',rect:'R',ellipse:'E',polygon:'P',cloud:'C',text:'T',callout:'Q',note:'N',stamp:'S',calibrate:'Shift+Alt+K',length:'Shift+Alt+L',polylength:'Shift+Alt+N',area:'Shift+Alt+A',perimeter:'Shift+Alt+P',count:'Shift+Alt+C',angle:'Shift+Alt+G'};
 const HINTS={typewriter:'Click where the text goes, then type',cloudplus:'Click points around the revision · Enter to finish · then type the tag',texthl:'Drag across PDF text to highlight it',underline:'Drag across PDF text to underline it',strikeout:'Drag across PDF text to strike it out',image:'Drag a box (or click) to place the image',eraser:'Click or drag over markups to erase them',symbol:'Click to place the symbol',dimension:'Drag, or click both ends · Shift = 45°',circle:'Drag from the center to the edge',volume:'Click the boundary · Enter to finish · set depth in Properties',
  select:'Click a markup to select · drag to move · drag handles to edit · drag empty space to box-select (mouse) or pan (touch)',
- pan:'Drag to pan · pinch or Ctrl+wheel to zoom',
+ pan:'Drag to pan · wheel zooms · Ctrl+wheel scrolls through the pages',
  pen:'Drag to draw freehand', highlight:'Drag to highlight',
  line:'Drag, or click start and end · Shift = 45°', arrow:'Drag, or click start and end · Shift = 45°',
  polyline:'Click points · double-click / Enter to finish', polygon:'Click points · double-click / Enter or click first point to close',

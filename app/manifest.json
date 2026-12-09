@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.7.4",
+ "version": "1.7.5",
  "minShell": "1.0.0",
- "notes": "Dynamic Fill now follows the walls: it no longer stops at dimension lines, joist lines or notes inside a room. Windows count as wall and it does not run through doorways.",
+ "notes": "Hold Ctrl and roll the mouse wheel to scroll down through the pages. It now works in one-page view too (it goes on to the next page), in the second split pane, and when the wheel speed or direction has been changed in settings.",
  "files": {
   "index.html": "9ee24b2d204f1a83c4e961edc5787ccd59ef3c33e26022b60a061e1df347305a",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -13,7 +13,7 @@
   "js/cad.js": "21cf07073736a23cdb85dc68e4299e407fde45a9f6b746ca472cb05ace22d94e",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "e964cdac5ec9444f7d885789282be3368471d68c875e32dfa513904ffd7d2b0b",
+  "js/core.js": "ed8e22f4c9935fcebd240b74a4d21064fbc018ac4a46228332b293555c5e7ccf",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "4d7622f4032f538f5e5f2101cc4df09b4bd2c265066f07b64d2fe9c42c7671fd",
@@ -39,7 +39,7 @@
   "js/pdfedit.js": "9d1c3df81642798de202a2832f27cc3831e882cb18d2440af18a26cb7e30f0e5",
   "js/projects.js": "20ee06b7e25c5d477f1ed9267d0f64e82d700239ea6da3b2257f48d7554f0426",
   "js/propstabs.js": "1bbffee56852d29eb0a9efe8032040146a136cf76075686204b583ba0bc9a638",
-  "js/qa1.js": "143f0d7f511b9aad4a3ebdeacc7cb139b007859c9c3deb894c28d141636fa56f",
+  "js/qa1.js": "027b996c6a5c6955431ba6ce4ddaa8a1d4bbc038bfa378973cb8f14c2535005f",
   "js/qa2.js": "fbe078b67c8c75f2f815af4a90c354b06079fb97febd6d6b3b0c056649885d6a",
   "js/qa3.js": "54f31a0962eef42976869398cf547712a4ba6034f12d2312f9b8f9105e41f2b9",
   "js/qa4.js": "f307452df272eef75519527aba83f2ea7ffa1461e9c28d3f71452ba133860032",
@@ -60,10 +60,10 @@
   "js/takeoffcheck.js": "a25659ac1c748de2a040c5fd2fbdc3a123da388a6e42435846a9f99ebd29f4e7",
   "js/takeoffproof.js": "f8325856c5d629a7459e0b330d73756669e966f261eec93e2ac69baf42616628",
   "js/textsel.js": "9aad908ded629a99088757d16a98445d4523f24260439863c7630cbb08f0f273",
-  "js/tips.js": "1b3c8a69af0e754427fe0e89c1663db2810653be3683671fc6020c3559728f6f",
+  "js/tips.js": "005bd7dc06d1b40dd743cf9a61cdfe7b2ee1850aee4f3dce9484899e56c63dbe",
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "a5c58b30064b95ac859c1c4562fa6b583baf2a49a8bc49e678b23aa84ec56023",
-  "js/views.js": "99e0dc78bafbd96bd2c4478700569c964faff63a7d72f02065c1aaf4265907aa",
-  "js/workspace.js": "a662dfc744ca15938bc0084be264463c8ddf42bafa4b8b1b5da65de0fcff951a"
+  "js/views.js": "518bc770d40a51b88785dfb898c7ce72721bba2eecedda7286ca84ee302e444f",
+  "js/workspace.js": "5f8c87f95594899bca9c198f9558e66fef5b16de2b394690e5591858b5adc265"
  }
 }

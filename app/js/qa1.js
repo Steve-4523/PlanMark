@@ -86,13 +86,26 @@ window.addEventListener('keydown',e=>{if(!S.pages.length||e.altKey||e.metaKey||i
 
 // 10. Ctrl toggles the wheel between zoom and scroll (Bluebeam). A trackpad pinch also arrives as a Ctrl+wheel,
 //     but without the Ctrl key held — that one keeps zooming.
-let ctrlHeld=false;
-addEventListener('keydown',e=>{if(e.key==='Control')ctrlHeld=true},true);
-addEventListener('keyup',e=>{if(e.key==='Control')ctrlHeld=false},true);
-addEventListener('blur',()=>{ctrlHeld=false});
+let ctrlHeld=false;window.PMCtrlHeld=false;
+addEventListener('keydown',e=>{if(e.key==='Control')window.PMCtrlHeld=ctrlHeld=true},true);
+addEventListener('keyup',e=>{if(e.key==='Control')window.PMCtrlHeld=ctrlHeld=false},true);
+addEventListener('blur',()=>{window.PMCtrlHeld=ctrlHeld=false});
+// In the one-page and two-page views only the current page is on screen, so scrolling alone never reached the next
+// one: once the end of the page is in view, the next notch turns the page (and the same going back up).
+let turnT=0;
+function turnPage(dir){const L=window.PMLayout&&PMLayout.get(),m=L&&L.mode;if(m!=='single'&&m!=='2up')return false;
+ const el=S.pages[S.cur-1]&&S.pages[S.cur-1].el;if(!el)return false;const vr=viewer.getBoundingClientRect(),r=el.getBoundingClientRect();
+ if(dir>0?r.bottom>vr.bottom+2:r.top<vr.top-2)return false;                      // more of this page still to see
+ const now=performance.now();if(now-turnT<260)return true;                       // one page per flick, not five
+ const was=S.cur;if(window.PMViews&&PMViews.flip)PMViews.flip(dir);else gotoPage(S.cur+dir,true);if(S.cur===was)return true;turnT=now;
+ const ne=S.pages[S.cur-1].el,nr=ne.getBoundingClientRect(),v2=viewer.getBoundingClientRect();
+ if(nr.height>v2.height-20)viewer.scrollTop+=dir>0?nr.top-v2.top-14:nr.bottom-v2.bottom+14;   // start at the top going down, at the bottom going up
+ return true}
 viewer.addEventListener('wheel',e=>{if(!S.pages.length||!e.ctrlKey||!ctrlHeld||e.shiftKey||e.altKey)return;
  const wz=typeof settings==='object'&&settings&&settings.wheelZoom;if(!wz)return;      // wheel scrolls → Ctrl+wheel zooms as before
- e.preventDefault();e.stopImmediatePropagation();const k=e.deltaMode===1?30:1;viewer.scrollTop+=e.deltaY*k;viewer.scrollLeft+=e.deltaX*k},{passive:false,capture:true});
+ e.preventDefault();e.stopImmediatePropagation();const k=e.deltaMode===1?30:1;
+ if(Math.abs(e.deltaY)>=Math.abs(e.deltaX)&&e.deltaY&&turnPage(e.deltaY>0?1:-1))return;
+ viewer.scrollTop+=e.deltaY*k;viewer.scrollLeft+=e.deltaX*k},{passive:false,capture:true});
 
 // 11. Thumbnail size slider in the drafting layout (its CSS pinned every thumbnail to the grid cell, so the slider did nothing).
 //     Big thumbnails are redrawn at their new size so they stay crisp.

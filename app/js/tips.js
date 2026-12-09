@@ -2,7 +2,7 @@
    Tips come in order, so every start shows a new one. Untick "Show a tip when PlanMark opens" to stop them. */
 (function(){
 const TIPS=[
- ['Pan and zoom','The mouse wheel zooms where the mouse is. Over the scroll bar on the right it scrolls instead. Hold Shift to scroll sideways.'],
+ ['Pan and zoom','The mouse wheel zooms where the mouse is. Hold Ctrl and it scrolls down through the pages instead. Hold Shift to scroll sideways.'],
  ['Get back to normal','Press Esc to drop whatever tool you are in and go back to the hand (pan).'],
  ['Scale in one click','When a sheet has no scale yet, PlanMark reads the scale printed on it and checks it against the written dimensions. Press Use in the bar at the bottom of the drawing.'],
  ['Scale every page at once','Tools > Set scale on every page from its sheet reads each page\'s own scale, and adds viewports for details drawn at another scale.'],
