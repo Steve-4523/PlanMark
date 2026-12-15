@@ -498,7 +498,26 @@ const _prims=prims;prims=function(m){let out=_prims.apply(this,arguments);if(!m|
   if(m.style.blend&&m.style.blend!=='normal')out.forEach(p=>p.bm=m.style.blend)}catch(e){console.warn('styles2 prims',e)}
  return out};
 const _psvg=primSvg;primSvg=function(p){const h=_psvg.apply(this,arguments);if(p&&p.bm&&p.bm!=='normal')return h.replace(/^<(\w+)/,`<$1 style="mix-blend-mode:${p.bm}"`);return h};
-const _hof=handlesOf;handlesOf=function(m){if(m&&(m.type==='cstamp'||m.type==='fattach'))return[];return _hof.apply(this,arguments)};
+// A placed stamp resizes by its corners (it keeps its shape); the opposite corner stays where it is.
+const _hof=handlesOf;handlesOf=function(m){if(m&&m.type==='fattach')return[];
+ if(m&&m.type==='cstamp'){if(m.locked||m.lock||S.sel.size!==1||!m.stampDef)return[];const b=stampBox(m);return[[b[0],b[1],'z0'],[b[2],b[1],'z1'],[b[2],b[3],'z2'],[b[0],b[3],'z3']]}
+ return _hof.apply(this,arguments)};
+// While you aim a stamp, it rides on the mouse at its real size, so you see where it will land.
+{let gh=null,gid='';const off=()=>{if(gh)gh.style.display='none'};
+ const show=e=>{const d=S.tool==='cstamp'&&S.cstamp;if(!d||e.pointerType==='touch'||!e.target.closest||!e.target.closest('#pages .page')){off();return}
+  if(!gh){gh=document.createElement('div');gh.id='stGhost';gh.style.cssText='position:fixed;pointer-events:none;z-index:40;opacity:.75';document.body.appendChild(gh)}
+  const k=+((S.defaults.cstamp&&S.defaults.cstamp.scale)||1)*S.zoom,w=d.w*k,h=d.h*k,key=d.id+'|'+(d.elements||[]).length;
+  if(gid!==key){gid=key;const m={type:'cstamp',pts:[[d.w/2,d.h/2]],style:{scale:1,opacity:1},stampDef:d,fields:{date:new Date().toLocaleDateString(),time:'',author:settings.author,reviewer:settings.author,file:S.fileName||'',page:String(S.cur),pages:String(S.pages.length)}};const ps=[];stampPrims(m,ps);
+   gh.innerHTML=`<svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible">${ps.map(primSvg).join('')}</svg>`}
+  gh.style.width=w+'px';gh.style.height=h+'px';gh.style.left=(e.clientX-w/2)+'px';gh.style.top=(e.clientY-h/2)+'px';gh.style.display=''};
+ addEventListener('pointermove',show,true);addEventListener('pointerdown',()=>setTimeout(off,0),true);addEventListener('keydown',e=>{if(e.key==='Escape')off()},true);addEventListener('blur',off);
+ const _stg=setTool;setTool=function(t){if(t!=='cstamp')off();return _stg.apply(this,arguments)}}
+const ZST=new WeakMap();
+const _ahz=applyHandle;applyHandle=function(m,k,pt,orig){if(!(m&&m.type==='cstamp'&&/^z[0-3]$/.test(k||'')))return _ahz.apply(this,arguments);
+ let st=ZST.get(orig);if(!st){const k0=+(m.style.scale||1),d=m.stampDef,c=orig[0];st={b:[c[0]-d.w*k0/2,c[1]-d.h*k0/2,c[0]+d.w*k0/2,c[1]+d.h*k0/2]};ZST.set(orig,st)}
+ const i=+k[1],b=st.b,d=m.stampDef,ax=(i===0||i===3)?b[2]:b[0],ay=i<2?b[3]:b[1];
+ const nk=Math.max(8/Math.max(d.w,d.h),Math.max(Math.abs(pt[0]-ax)/d.w,Math.abs(pt[1]-ay)/d.h)),w=d.w*nk,h=d.h*nk,sx=(i===0||i===3)?-1:1,sy=i<2?-1:1;
+ m.style=Object.assign({},m.style,{scale:+nk.toFixed(4)});m.pts=[[ax+sx*w/2,ay+sy*h/2]]};
 
 /* ================================================================== PROPERTIES PANEL additions */
 const sel1=()=>{const ids=[...S.sel];return ids.length===1?byId(ids[0]):null};
