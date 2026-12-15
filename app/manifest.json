@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.7.5",
+ "version": "1.7.6",
  "minShell": "1.0.0",
- "notes": "Hold Ctrl and roll the mouse wheel to scroll down through the pages. It now works in one-page view too (it goes on to the next page), in the second split pane, and when the wheel speed or direction has been changed in settings.",
+ "notes": "Dragging a callout by its text box now moves just the box. The arrow stays pointing at the same spot.",
  "files": {
   "index.html": "9ee24b2d204f1a83c4e961edc5787ccd59ef3c33e26022b60a061e1df347305a",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -13,7 +13,7 @@
   "js/cad.js": "21cf07073736a23cdb85dc68e4299e407fde45a9f6b746ca472cb05ace22d94e",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "ed8e22f4c9935fcebd240b74a4d21064fbc018ac4a46228332b293555c5e7ccf",
+  "js/core.js": "27eb4480439e4008ffade67811f006a3700553d9d4ab0aa2bd14c61812088fde",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "4d7622f4032f538f5e5f2101cc4df09b4bd2c265066f07b64d2fe9c42c7671fd",
@@ -64,6 +64,6 @@
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "a5c58b30064b95ac859c1c4562fa6b583baf2a49a8bc49e678b23aa84ec56023",
   "js/views.js": "518bc770d40a51b88785dfb898c7ce72721bba2eecedda7286ca84ee302e444f",
-  "js/workspace.js": "5f8c87f95594899bca9c198f9558e66fef5b16de2b394690e5591858b5adc265"
+  "js/workspace.js": "d256a9999f3208ef68db5b528d922d729034e78e6eb7206a63f8c4e04443d13f"
  }
 }

@@ -462,7 +462,9 @@ viewer.addEventListener('pointerdown',e=>{
   if(h){const[id,k]=h.dataset.h.split('|');const m=byId(id);if(m){G={k:'handle',m,key:k,orig:clone(m.pts),p:S.pages[m.page-1]};return}}
   const mk=e.target.closest('.mk');
   if(mk&&p){const id=mk.dataset.id;if(e.shiftKey||e.ctrlKey||e.metaKey){toggleSel(id)}else if(!S.sel.has(id))setSel([id]);
-   G={k:'move',start:pt,p,orig:new Map([...S.sel].map(i=>[i,clone(byId(i).pts)]))};return}
+   G={k:'move',start:pt,p,orig:new Map([...S.sel].map(i=>[i,clone(byId(i).pts)]))};
+   // a callout grabbed by its text box: only the box moves, the arrow keeps pointing at the same spot (Bluebeam)
+   {const cm=byId(id);if(S.sel.size===1&&cm&&cm.type==='callout'&&cm.pts.length>2){const b=normBox(cm.pts[1],cm.pts[2]);if(pt[0]>=b[0]-2&&pt[0]<=b[2]+2&&pt[1]>=b[1]-2&&pt[1]<=b[3]+2)G.tipFix=id}}return}
   if(!e.shiftKey&&S.sel.size)setSel([]);
   if(e.pointerType==='mouse'&&p)G={k:'marquee',p,a:pt,b:pt,add:e.shiftKey};else G={k:'pan',x:e.clientX,y:e.clientY,sl:viewer.scrollLeft,st:viewer.scrollTop};return}
  if(!p)return;
@@ -486,7 +488,7 @@ window.addEventListener('pointermove',e=>{
  case'drag2nd':{const d=S.drawing;if(d){d.pts[1]=constrain(d.pts[0],sp(p,pt,e),e,d.type);redrawPage(p.num)}break}
  case'handle':{if(!G.undone){pushUndo();G.undone=true}applyHandle(G.m,G.key,sp(p,pt,e),G.orig);redrawPage(p.num);liveMeasure(G.m);break}
  case'move':{const dx=pt[0]-G.start[0],dy=pt[1]-G.start[1];if(!G.moved&&Math.hypot(dx,dy)*S.zoom<3)break;if(!G.undone){pushUndo();G.undone=true}G.moved=true;
-  const pg=new Set();for(const[id,o]of G.orig){const m=byId(id);if(!m)continue;m.pts=o.map(q=>[q[0]+dx,q[1]+dy]);pg.add(m.page)}pg.forEach(redrawPage);break}
+  const pg=new Set();for(const[id,o]of G.orig){const m=byId(id);if(!m)continue;m.pts=o.map((q,i)=>G.tipFix===id&&i===0?[q[0],q[1]]:[q[0]+dx,q[1]+dy]);pg.add(m.page)}pg.forEach(redrawPage);break}
  case'marquee':G.b=pt;redrawPage(p.num);break;
  case'erase':eraseAt(e.clientX,e.clientY,G);break;
  }});
