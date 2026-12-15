@@ -46,6 +46,7 @@ function setSession(j){const u=j.user||{},old=LS.get('pm:auth',{})||{};const a={
 /* Inside the portal (app.olympiaholdings.com/planmark) the person is already signed in: PlanMark uses the portal's
    own session cookie and never renews it itself (that would sign the portal out). When it is about to expire, any
    request to the portal renews it, so PlanMark asks for a small file and reads the cookie again. */
+function reloadOnce(){try{const k='pm:auth:reloaded',t=+localStorage.getItem(k)||0;if(Date.now()-t<600000)return;localStorage.setItem(k,Date.now())}catch(e){}location.reload()}
 function portalSession(){try{const ref=(new URL(AC.cfg.url)).hostname.split('.')[0],base='sb-'+ref+'-auth-token';
  const jar=Object.fromEntries(document.cookie.split(/;\s*/).filter(Boolean).map(c=>{const i=c.indexOf('=');return[c.slice(0,i),decodeURIComponent(c.slice(i+1))]}));
  let v=jar[base];if(v==null){const parts=[];for(let i=0;jar[base+'.'+i]!=null;i++)parts.push(jar[base+'.'+i]);if(parts.length)v=parts.join('')}
@@ -53,7 +54,7 @@ function portalSession(){try{const ref=(new URL(AC.cfg.url)).hostname.split('.')
  const j=JSON.parse(v);const sess=j.access_token?j:(j.currentSession||j.session||null);if(!sess||!sess.access_token)return null;return sess}catch(e){return null}}
 async function portalToken(){let s=portalSession();if(s&&(s.expires_at*1000-Date.now())>60000)return s.access_token;
  try{await fetch(new URL('config.json?renew='+Date.now(),document.baseURI),{cache:'no-store',credentials:'same-origin'})}catch(e){}
- s=portalSession();if(s&&s.expires_at*1000>Date.now())return s.access_token;const e=new Error('Your portal sign-in has ended — reloading');e.auth=true;setTimeout(()=>location.reload(),1500);throw e}
+ s=portalSession();if(s&&s.expires_at*1000>Date.now())return s.access_token;const e=new Error('Your portal sign-in has ended — reloading');e.auth=true;setTimeout(reloadOnce,1500);throw e}
 async function token(){if(AC.provider==='portal')return portalToken();if(AC.tok&&Date.now()<AC.tokExp)return AC.tok;const a=LS.get('pm:auth',null);if(!a||!a.refresh){const e=new Error('signed out');e.auth=true;throw e}
  setSession(await authCall('token?grant_type=refresh_token',{refresh_token:a.refresh}));return AC.tok}
 async function rest(path,opt={}){const h=Object.assign({apikey:AC.cfg.anonKey,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},opt.headers||{});
@@ -78,7 +79,7 @@ function signOut(){if(AC.provider==='portal'){location.href='/';return}clearInte
  // Settings are safe in the account; take them off this computer so the next person starts clean
  // (signatures, tool sets and profiles never carry over to someone else).
  if(/^(olympia|portal)$/.test(AC.provider)){AC.applying=true;try{for(const k of SYNC_KEYS)localStorage.removeItem(k);['pm:sync:at','pm:sync:pushed','pm:sync:user'].forEach(k=>localStorage.removeItem(k))}finally{AC.applying=false}}
- _set('pm:auth',null);AC.tok=null;AC.user=null;renderAcct();if(/^(olympia|portal)$/.test(AC.provider)){if(!AC.public)showGate();setTimeout(()=>location.reload(),50)}}
+ _set('pm:auth',null);AC.tok=null;AC.user=null;renderAcct();if(/^(olympia|portal)$/.test(AC.provider)){if(!AC.public)showGate();setTimeout(reloadOnce,50)}}
 const PORTAL=()=>(AC.cfg&&AC.cfg.portal)||'https://app.olympiaholdings.com';
 /* ---------- sign-in screen ---------- */
 function showGate(){let g=$('#pmGate');if(!g){g=document.createElement('div');g.id='pmGate';g.style.cssText='position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 30% 20%,#23324a,#12151a 70%);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(g)}

@@ -11,12 +11,13 @@ let lastAct=Date.now(),pend=null,tries=0;
 function busy(){const a=document.activeElement;
  return (window.S&&(S.drawing||S.countId))||(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||
   !!document.querySelector('#modalBg.on, dialog[open]')||Date.now()-lastAct<2500}
-function applySoon(st){pend=st;tries=0;tick()}
+// Never reload twice for the same version: if an update keeps being announced, one reload is all it gets.
+function applySoon(st){try{const v=String(st.version||'');if(v&&(v===String(window.pmDesktop.webVersion||'')||v===localStorage.getItem('pm:upd:did')))return;localStorage.setItem('pm:upd:want',v)}catch(e){}pend=st;tries=0;tick()}
 function tick(){if(!pend)return;if(localStorage.getItem('pm:upd:auto')==='0')return banner(pend);
  if(busy()&&tries++<240)return setTimeout(tick,1000);   // wait for a pause, up to ~4 minutes
  try{if(window.S&&S.fileKey&&typeof saveScales==='function')saveScales()}catch(e){}
  try{if(window.PMAccount&&PMAccount.AC.user)PMAccount.push()}catch(e){}
- try{localStorage.setItem('pm:upd:resume',JSON.stringify({at:Date.now(),notes:pend.notes||''}))}catch(e){}
+ try{localStorage.setItem('pm:upd:resume',JSON.stringify({at:Date.now(),notes:pend.notes||''}));localStorage.setItem('pm:upd:did',String(pend.version||''))}catch(e){}
  setTimeout(()=>window.pmDesktop.reload(),250)}
 H.ready.push(()=>{try{window.pmDesktop.onOpenFile(f=>{if(f&&f.bytes)openBytes(new Uint8Array(f.bytes),f.name||'Document.pdf')})}catch(e){console.warn(e)}
  try{window.pmDesktop.onUpdateReady&&window.pmDesktop.onUpdateReady(st=>{if(st&&st.state==='ready')applySoon(st)})}catch(e){}
