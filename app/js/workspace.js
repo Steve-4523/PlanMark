@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.7.7';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.7.8';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -190,6 +190,7 @@ function markupMenu(x,y,m,from){if(!S.sel.has(m.id))setSel([m.id]);const lp=wind
   CURVABLE.has(m.type)&&hasCurves(m)?{label:'Straighten curves',run:()=>{pushUndo();delete m.curves;commit()}}:null,
   ROUNDABLE.has(m.type)?{label:'Round corners…',run:()=>roundDialog(m)}:null,
   {label:'Magic Markups…',run:()=>PMAuto.magicDialog(),dis:!window.PMAuto},{label:'Add to Tool Chest',run:()=>modalPrompt('Add to Tool Chest','Tool name',m.subject||T[m.type].label,name=>{S.chest.push({name,type:m.type,subject:m.subject,text:m.type==='stamp'?m.text:undefined,style:clone(m.style)});LS.set('pm:chest',S.chest);renderChest();toast('Added to Tool Chest')})},
+  window.PMStyles2&&PMStyles2.sigOk&&PMStyles2.sigOk(m)?{label:'Make this my signature stamp',key:'S',run:()=>PMStyles2.sigFromSel()}:null,
   {label:'Set as default style',run:()=>{if(S.defaults[m.type]){Object.assign(S.defaults[m.type],clone(m.style));LS.set('pm:defaults',S.defaults);toast('Default updated')}}},'-',
   {label:'Delete',key:'Del',run:()=>delSel()}].filter(Boolean),{m,from:from||'sheet'}))}
 function pageMenu(x,y,p,pt){WS.clipPt={page:p.num,pt};const n=p.num;
