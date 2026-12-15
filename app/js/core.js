@@ -277,8 +277,8 @@ function bboxOf(m){if(m.type==='stamp')return stampGeom(m).b;if(m.type==='typewr
  const b=ptsBox(m.pts);if(m.type==='count'){const r=(m.style.fontSize||8)*.7;return[b[0]-r,b[1]-r,b[2]+r,b[3]+r]}return b}
 function markupSvg(m,prev){const ps=prims(m);let h=ps.map(primSvg).join('');
  if(prev)return`<g pointer-events="none" opacity=".9">${h}</g>`;
- const t=T[m.type];let hd='',all=t.closed||t.textm||['count','note','stamp','text','callout','typewriter','symbol','circle'].includes(m.type);
- if(['stamp','note','typewriter','symbol','image','legend'].includes(m.type)||t.textm)hd=dBox(bboxOf(m));else hd=ps.filter(p=>p.k==='p').map(p=>p.d).join(' ');
+ const t=T[m.type];let hd='',all=t.closed||t.textm||['count','note','stamp','cstamp','text','callout','typewriter','symbol','circle'].includes(m.type);
+ if(['stamp','cstamp','note','typewriter','symbol','image','legend'].includes(m.type)||t.textm)hd=dBox(bboxOf(m));else hd=ps.filter(p=>p.k==='p').map(p=>p.d).join(' ');
  const hw=Math.max((m.style.width||1)+4,10/S.zoom);
  return`<g class="mk" data-id="${m.id}">${h}<path class="hit" d="${hd}" stroke-width="${hw.toFixed(2)}" pointer-events="${all?'all':'stroke'}"/></g>`}
 function handlesOf(m){const t=T[m.type];if(['pen','highlight','note','stamp','typewriter','symbol','legend'].includes(m.type)||t.textm)return[];

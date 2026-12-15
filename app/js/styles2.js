@@ -502,16 +502,30 @@ const _psvg=primSvg;primSvg=function(p){const h=_psvg.apply(this,arguments);if(p
 const _hof=handlesOf;handlesOf=function(m){if(m&&m.type==='fattach')return[];
  if(m&&m.type==='cstamp'){if(m.locked||m.lock||S.sel.size!==1||!m.stampDef)return[];const b=stampBox(m);return[[b[0],b[1],'z0'],[b[2],b[1],'z1'],[b[2],b[3],'z2'],[b[0],b[3],'z3']]}
  return _hof.apply(this,arguments)};
-// While you aim a stamp, it rides on the mouse at its real size, so you see where it will land.
-{let gh=null,gid='';const off=()=>{if(gh)gh.style.display='none'};
- const show=e=>{const d=S.tool==='cstamp'&&S.cstamp;if(!d||e.pointerType==='touch'||!e.target.closest||!e.target.closest('#pages .page')){off();return}
-  if(!gh){gh=document.createElement('div');gh.id='stGhost';gh.style.cssText='position:fixed;pointer-events:none;z-index:40;opacity:.75';document.body.appendChild(gh)}
-  const k=+((S.defaults.cstamp&&S.defaults.cstamp.scale)||1)*S.zoom,w=d.w*k,h=d.h*k,key=d.id+'|'+(d.elements||[]).length;
+// Placing a stamp (Bluebeam's way): it rides on the mouse at its real size. Click to drop it at that size, or press
+// and drag to stretch it to the size you want — it stretches as you drag and is placed when you let go.
+{let gh=null,gid='',drag=null;const off=()=>{if(gh)gh.style.display='none'};
+ const paint=(d,x,y,w,h)=>{if(!gh){gh=document.createElement('div');gh.id='stGhost';gh.style.cssText='position:fixed;pointer-events:none;z-index:40;opacity:.75';document.body.appendChild(gh)}
+  const key=d.id+'|'+(d.elements||[]).length;
   if(gid!==key){gid=key;const m={type:'cstamp',pts:[[d.w/2,d.h/2]],style:{scale:1,opacity:1},stampDef:d,fields:{date:new Date().toLocaleDateString(),time:'',author:settings.author,reviewer:settings.author,file:S.fileName||'',page:String(S.cur),pages:String(S.pages.length)}};const ps=[];stampPrims(m,ps);
    gh.innerHTML=`<svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible">${ps.map(primSvg).join('')}</svg>`}
-  gh.style.width=w+'px';gh.style.height=h+'px';gh.style.left=(e.clientX-w/2)+'px';gh.style.top=(e.clientY-h/2)+'px';gh.style.display=''};
- addEventListener('pointermove',show,true);addEventListener('pointerdown',()=>setTimeout(off,0),true);addEventListener('keydown',e=>{if(e.key==='Escape')off()},true);addEventListener('blur',off);
- const _stg=setTool;setTool=function(t){if(t!=='cstamp')off();return _stg.apply(this,arguments)}}
+  gh.style.width=w+'px';gh.style.height=h+'px';gh.style.left=x+'px';gh.style.top=y+'px';gh.style.display=''};
+ const defK=()=>+((S.defaults.cstamp&&S.defaults.cstamp.scale)||1);
+ // the box being dragged out: from where the mouse went down to where it is, kept in the stamp's own shape
+ const boxOf=(g,e)=>{const d=g.d,dx=e.clientX-g.x,dy=e.clientY-g.y,w=Math.max(Math.abs(dx),Math.abs(dy)*d.w/d.h),h=w*d.h/d.w;return{x:dx<0?g.x-w:g.x,y:dy<0?g.y-h:g.y,w,h}};
+ const aiming=e=>S.tool==='cstamp'&&S.cstamp&&e.pointerType!=='touch'&&e.target&&e.target.closest&&e.target.closest('#pages .page');
+ addEventListener('pointermove',e=>{if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5)drag.moved=true;if(drag.moved){const b=boxOf(drag,e);paint(drag.d,b.x,b.y,b.w,b.h)}return}
+  if(!aiming(e)){off();return}const d=S.cstamp,k=defK()*S.zoom;paint(d,e.clientX-d.w*k/2,e.clientY-d.h*k/2,d.w*k,d.h*k)},true);
+ addEventListener('pointerdown',e=>{if(e.button!==0||!aiming(e)||S.space){setTimeout(()=>{if(!drag)off()},0);return}const pe=e.target.closest('#pages .page'),p=pe&&S.pages[+pe.dataset.p-1];if(!p)return;
+  e.preventDefault();e.stopImmediatePropagation();drag={d:S.cstamp,p,x:e.clientX,y:e.clientY,moved:false}},true);
+ addEventListener('pointerup',e=>{const g=drag;if(!g)return;drag=null;off();e.stopImmediatePropagation();if(S.tool!=='cstamp'||!S.cstamp)return;
+  const st=toolStyle('cstamp');let c;
+  if(g.moved){const b=boxOf(g,e),r=g.p.el.getBoundingClientRect(),perPx=g.p.w/r.width;if(b.w>=8){st.scale=+Math.max(8/Math.max(g.d.w,g.d.h),b.w*perPx/g.d.w).toFixed(4);c=toPt({clientX:b.x+b.w/2,clientY:b.y+b.h/2},g.p)}}
+  if(!c)c=toPt({clientX:g.x,clientY:g.y},g.p);
+  const m=newMarkup('cstamp',g.p.num,[c],st);pushUndo();S.markups.push(m);afterCreate(m)},true);
+ addEventListener('pointercancel',()=>{drag=null;off()},true);
+ addEventListener('keydown',e=>{if(e.key==='Escape'){drag=null;off()}},true);addEventListener('blur',()=>{drag=null;off()});
+ const _stg=setTool;setTool=function(t){if(t!=='cstamp'){drag=null;off()}return _stg.apply(this,arguments)}}
 const ZST=new WeakMap();
 const _ahz=applyHandle;applyHandle=function(m,k,pt,orig){if(!(m&&m.type==='cstamp'&&/^z[0-3]$/.test(k||'')))return _ahz.apply(this,arguments);
  let st=ZST.get(orig);if(!st){const k0=+(m.style.scale||1),d=m.stampDef,c=orig[0];st={b:[c[0]-d.w*k0/2,c[1]-d.h*k0/2,c[0]+d.w*k0/2,c[1]+d.h*k0/2]};ZST.set(orig,st)}
