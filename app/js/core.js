@@ -357,14 +357,19 @@ async function renderPage(p){const s=targetScale(p);if(Math.abs((p.rs||0)-s)<1e-
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(renderVisible,90)}
 function renderVisible(){
  for(const p of S.pages){
-  if(!p.vis){if(p.task){try{p.task.cancel()}catch(e){}p.task=null}   // scrolled past before it was drawn
+  if(!p.vis){if(p.task&&!p._pre){try{p.task.cancel()}catch(e){}p.task=null}   // scrolled past before it was drawn
    if((p.rs||p._pv)&&Math.abs(p.num-S.cur)>3){p.canvas.width=1;p.canvas.height=1;p.rs=0;p._pv=0}}
   else if(!p.rs)preview(p)}
  pump()}
 // one page at a time, nearest the middle first
-async function pump(){if(rBusy)return;const want=S.pages.filter(p=>p.vis&&Math.abs((p.rs||0)-targetScale(p))>=1e-3).sort((a,b)=>rKey(a)-rKey(b));if(!want.length){try{H.idle&&H.idle.forEach(f=>f())}catch(e){}return}
+// Drawing ahead: once what is on screen is done, the next sheet, the one before and the one after next are drawn
+// too, out of sight. Turning the page then shows a finished, sharp sheet at once, not a blurry stand-in for a second.
+function preWant(){const now=Date.now();for(const d of[1,-1,2]){const q=S.pages[S.cur-1+d];if(q&&!q.vis&&Math.abs((q.rs||0)-targetScale(q))>=1e-3&&!(q._preT&&now-q._preT<4000))return q}return null}
+async function pump(){if(rBusy){if(rBusy._pre&&rBusy.task&&S.pages.some(p=>p.vis&&Math.abs((p.rs||0)-targetScale(p))>=1e-3)){try{rBusy.task.cancel()}catch(e){}}return}   // what is on screen always goes first
+ const want=S.pages.filter(p=>p.vis&&Math.abs((p.rs||0)-targetScale(p))>=1e-3).sort((a,b)=>rKey(a)-rKey(b));let pre=null;
+ if(!want.length){pre=preWant();if(!pre){try{H.idle&&H.idle.forEach(f=>f())}catch(e){}return}pre._pre=true;pre._preT=Date.now()}
  if(thTask){try{thTask.cancel()}catch(e){}thTask=null}   // a thumbnail being drawn gives way
- const p=want[0],doc=S.pdf;rBusy=p;try{await renderPage(p)}catch(e){}rBusy=null;if(doc!==S.pdf)return;
+ const p=pre||want[0],doc=S.pdf;rBusy=p;try{await renderPage(p)}catch(e){}rBusy=null;p._pre=false;if(p.rs)p._preT=0;if(doc!==S.pdf)return;
  // a page that left the view while being drawn gets cancelled the next time round
  if(!p.vis&&p.task){try{p.task.cancel()}catch(e){}}pump()}
 const io=new IntersectionObserver(es=>{for(const e of es){const p=S.pages[+e.target.dataset.p-1];if(p)p.vis=e.isIntersecting}scheduleRender()},{root:viewer,rootMargin:'400px'});
