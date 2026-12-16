@@ -7,6 +7,33 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdf.worker.min.js',location.href).href;
+/* Memory. The PDF engine keeps everything it decoded for a sheet (its pictures, and the list of every line on it) for
+   as long as the file is open, and nothing ever told it to let go. Paging through a plan set therefore piled up
+   gigabytes: the app got slower and slower, drawings came up blank, and in the end the window reloaded itself.
+   Now a sheet's working data is released a little while after it was last drawn (the last few sheets are kept ready). The picture already on screen stays;
+   only going back to that sheet (or zooming it) has the engine read it again, as it did the first time. */
+(function(){if(!window.pdfjsLib||window.PMTrim)return;
+ const KEEP=6,AGE=15000,docs=new Set();let seq=0;
+ const orig=window.pdfjsLib,_gd=orig.getDocument,lib={};for(const k in orig)lib[k]=orig[k];   // the library's own object is read-only
+ window.pdfjsLib=lib;
+ lib.getDocument=function(){const task=_gd.apply(orig,arguments);
+  try{task.promise.then(doc=>{if(!doc||doc.__pmPages)return;const used=doc.__pmPages=new Map();docs.add(doc);
+    const gp=doc.getPage.bind(doc);doc.getPage=function(n){const pr=gp(n);pr.then(pg=>{let u=used.get(n);if(!u){used.set(n,u={pg,at:Date.now(),q:++seq})}u.pg=pg;u.done=false;
+      if(!pg.__pmR){pg.__pmR=true;const rn=pg.render.bind(pg);pg.render=function(){const t=rn.apply(this,arguments);const touch=()=>{u.at=Date.now();u.q=++seq;u.done=false;later()};u.at=Date.now()+3e5;u.q=++seq;u.done=false;try{t.promise.then(touch,touch)}catch(e){touch()}return t}}
+      later()},()=>{});return pr};
+    const ds=doc.destroy&&doc.destroy.bind(doc);if(ds)doc.destroy=function(){docs.delete(doc);return ds.apply(this,arguments)}},()=>{})}catch(e){}
+  return task};
+ let T=0;function later(){if(!T)T=setTimeout(trim,2500)}
+ function trim(){T=0;const now=Date.now();let more=false;
+  for(const doc of[...docs]){let dead=false;try{dead=!!(doc._transport&&doc._transport.destroyed)}catch(e){}if(dead){docs.delete(doc);continue}
+   const all=[...doc.__pmPages.entries()].sort((a,b)=>b[1].q-a[1].q);
+   all.forEach(([n,u],i)=>{if(u.done)return;if(i<KEEP||now-u.at<AGE){more=true;return}try{if(u.pg.cleanup()!==false)u.done=true;else more=true}catch(e){u.done=true}});
+   }
+  if(more)later()}
+ // a canvas that is no longer shown gives its memory back at once, instead of whenever the browser gets round to it
+ window.pmFree=c=>{try{if(c&&c.width>1){c.width=1;c.height=1}}catch(e){}};
+ window.PMTrim={trim,get docs(){return docs.size},get held(){let n=0;for(const d of docs)for(const u of d.__pmPages.values())if(!u.done)n++;return n}};
+})();
 /* hooks used by feature modules (js/*.js) */
 const H={idle:[],under:[],over:[],open:[],change:[],ready:[],prefs:[],snap:null,down:null,props:[],measExtra:null,exportPage:[],ribbon:[],keys:[]};
 const hook=(k,...a)=>{for(const f of H[k])try{f(...a)}catch(e){console.warn(k,e)}};
@@ -326,7 +353,7 @@ function preview(p){if(p.rs||p._pv)return;try{const t=document.querySelector(`#p
 async function renderPage(p){const s=targetScale(p);if(Math.abs((p.rs||0)-s)<1e-3)return;if(p.task){if(Math.abs(p.taskScale-s)<1e-3)return;try{p.task.cancel()}catch(e){}}
  const doc=S.pdf;const page=await doc.getPage(p.num);if(doc!==S.pdf)return;const vp=page.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
  const task=page.render({canvasContext:c.getContext('2d'),viewport:vp});p.task=task;p.taskScale=s;
- try{await task.promise;if(doc!==S.pdf)return;p.canvas.replaceWith(c);p.canvas=c;p.rs=s;p._pv=0}catch(e){}finally{if(p.task===task)p.task=null}}
+ let used=false;try{await task.promise;if(doc!==S.pdf)return;const old=p.canvas;old.replaceWith(c);p.canvas=c;p.rs=s;p._pv=0;used=true;pmFree(old)}catch(e){}finally{if(p.task===task)p.task=null;if(!used)pmFree(c)}}
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(renderVisible,90)}
 function renderVisible(){
  for(const p of S.pages){
@@ -386,8 +413,8 @@ async function drawThumb(p,c,tok){const want=thumbWant(c);if(!want)return;const 
  if(c._sc&&Math.abs(c._sc-sc)/sc<.06)return;c._sc=sc;
  const pg=await S.pdf.getPage(p.num);if(tok!==thumbTok)return;const k=sc<.6?2:1,vp=pg.getViewport({scale:sc*k});
  const t=document.createElement('canvas');t.width=Math.max(1,Math.round(vp.width));t.height=Math.max(1,Math.round(vp.height));const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,t.width,t.height);
- const tt=pg.render({canvasContext:tx,viewport:vp});thTask=tt;try{await tt.promise}finally{if(thTask===tt)thTask=null}if(tok!==thumbTok)return;
- const H=Math.max(1,Math.round(t.height/k));c.width=W;c.height=H;const cx=c.getContext('2d');cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(t,0,0,W,H);if(sc<.6)thumbInk(cx,W,H)}
+ const tt=pg.render({canvasContext:tx,viewport:vp});thTask=tt;try{await tt.promise}catch(e){pmFree(t);throw e}finally{if(thTask===tt)thTask=null}if(tok!==thumbTok){pmFree(t);return}
+ const H=Math.max(1,Math.round(t.height/k));c.width=W;c.height=H;const cx=c.getContext('2d');cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(t,0,0,W,H);pmFree(t);if(sc<.6)thumbInk(cx,W,H)}
 // thumbnails are drawn only once the pages on screen are done, only for thumbnails you can see, nearest first
 const thVis=new Set();const thIO=new IntersectionObserver(es=>{for(const e of es){const n=+e.target.dataset.p;if(e.isIntersecting)thVis.add(n);else thVis.delete(n)}if(S.pdf)drawThumbs(thumbTok)},{rootMargin:'300px'});
 let thRun=0;

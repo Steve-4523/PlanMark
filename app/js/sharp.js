@@ -11,7 +11,7 @@ document.head.appendChild(st);
 let T=0;const schedule=(ms)=>{clearTimeout(T);T=setTimeout(run,ms==null?160:ms)};
 function want(z){return(z==null?S.zoom:z)*Math.min(window.devicePixelRatio||1,3)}
 const MAIN={v:()=>viewer,z:()=>S.zoom,doc:()=>S.pdf};
-function drop(p){if(p.sharp){try{p.sharpTask&&p.sharpTask.cancel()}catch(e){}p.sharp.remove();p.sharp=null;p.sharpKey=''}}
+function drop(p){if(p.sharp){try{p.sharpTask&&p.sharpTask.cancel()}catch(e){}p.sharp.remove();pmFree(p.sharp);p.sharp=null;p.sharpKey=''}}
 async function sharpen(p,C){C=C||MAIN;
  const s=want(C.z());if(!p.rs||s<=p.rs*1.05){drop(p);return}            // the whole-page drawing is already sharp enough
  const vr=C.v().getBoundingClientRect(),pr=p.el.getBoundingClientRect();
@@ -29,10 +29,10 @@ async function sharpen(p,C){C=C||MAIN;
  const c=document.createElement('canvas');c.className='pmSharp';c.width=Math.max(1,Math.ceil((x1-x0)*sc));c.height=Math.max(1,Math.ceil((y1-y0)*sc));
  try{p.sharpTask&&p.sharpTask.cancel()}catch(e){}
  const task=page.render({canvasContext:c.getContext('2d'),viewport:vp});p.sharpTask=task;
- try{await task.promise}catch(e){return}finally{if(p.sharpTask===task)p.sharpTask=null}
- if(doc!==C.doc()||!p.el.isConnected)return;
+ try{await task.promise}catch(e){pmFree(c);return}finally{if(p.sharpTask===task)p.sharpTask=null}
+ if(doc!==C.doc()||!p.el.isConnected){pmFree(c);return}
  Object.assign(c.style,{left:(x0/p.w*100)+'%',top:(y0/p.h*100)+'%',width:((x1-x0)/p.w*100)+'%',height:((y1-y0)/p.h*100)+'%'});
- if(p.sharp)p.sharp.replaceWith(c);else p.canvas.after(c);
+ if(p.sharp){const o=p.sharp;o.replaceWith(c);pmFree(o)}else p.canvas.after(c);
  p.sharp=c;p.sharpKey=key}
 function run(){if(!S.pdf)return;for(const p of S.pages){if(p.vis)sharpen(p).catch(()=>{});else drop(p)}}
 viewer.addEventListener('scroll',()=>schedule(),{passive:true});
