@@ -17,7 +17,8 @@ viewer.addEventListener('pointerdown',e=>{
  const p=pageFromEvent(e);if(!p)return;const pt=toPt(e,p);const sc=scaleAt(p.num,pt);if(!sc||!sc.none)return;
  e.stopImmediatePropagation();e.preventDefault();
  toast('Set the scale first. Measuring without a scale gives the wrong size.');
- if(S.cur===p.num)try{window.PMScaleDetect&&PMScaleDetect.checkNow()}catch(_){}
+ // the Measure panel opens, where the scale found on the sheet is offered with a Use button
+ if(S.cur===p.num)try{const l=document.getElementById('left'),m=document.getElementById('pane-measure');if(m&&l&&(l.classList.contains('hide')||m.classList.contains('hide')||m.offsetParent===null)){l.classList.remove('dlCollapsed');const b=l.querySelector('.tabs [data-tab="measure"]');if(b)b.click();else switchTab('measure')}setTimeout(()=>{try{window.PMScaleDetect&&PMScaleDetect.check()}catch(_){}},60)}catch(_){}
 },true);
 
 // ---- 2. Check takeoff
