@@ -332,6 +332,9 @@ function redrawPage(n){const p=S.pages[n-1];if(!p)return;let h='';
  for(const m of S.markups)if(m.page===n&&!m.hidden)h+=markupSvg(m);
  if(S.drawing&&S.drawing.page===n){const d=S.drawing,pm=Object.assign({},d,{pts:d.cursor?[...d.pts,d.cursor]:d.pts,author:settings.author,created:Date.now(),text:d.type==='stamp'?S.stampText:''});
   if(T[d.type].kind==='multi'||T[d.type].kind==='callout'){pm.type=(d.type==='cloud'&&pm.pts.length<3)?'polyline':d.type;if(d.type==='callout')pm.type='arrow';}
+  // a picture being dragged out to size: show the picture itself in a dashed box as it grows
+  if((d.type==='image'||d.type==='vsnap')&&pm.pts.length>=2){try{pm.img=d.type==='image'?S.imageSrc:(window.PMStyles2&&PMStyles2.getClip&&PMStyles2.getClip()||{}).png}catch(e){}
+   const b=normBox(pm.pts[0],pm.pts[1]);h+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="rgba(61,139,253,.08)" stroke="#3d8bfd" stroke-width="${1.2/S.zoom}" stroke-dasharray="${5/S.zoom}" pointer-events="none"/>`}
   h+=markupSvg(pm,true);
   const r=4/S.zoom;h+=d.pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#fff" stroke="#3d8bfd" stroke-width="${1.5/S.zoom}" pointer-events="none"/>`).join('')}
  if(G&&G.k==='marquee'&&G.p===p){const b=normBox(G.a,G.b);h+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="rgba(61,139,253,.12)" stroke="#3d8bfd" stroke-width="${1/S.zoom}" stroke-dasharray="${4/S.zoom}"/>`}
@@ -516,6 +519,13 @@ viewer.addEventListener('pointerdown',e=>{
   {const q=sp(p,pt,e);S.drawing={type:tool,page:p.num,pts:[q,q.slice()],style:toolStyle(tool)}};G={k:'drag',p,cx:e.clientX,cy:e.clientY};return}
  G={k:'click',p,cx:e.clientX,cy:e.clientY};
 });
+// Point-by-point tools (callout, polyline, area and the like) also take a press-and-drag as two points. Nothing was
+// drawn until the mouse was let go; now a line follows the mouse from where it was pressed.
+{let ln=null;const off=()=>{if(ln)ln.style.display='none'};
+ addEventListener('pointermove',e=>{const g=G;if(!g||g.k!=='click'||g.cx==null||!T[S.tool]||!['multi','callout'].includes(T[S.tool].kind)||Math.hypot(e.clientX-g.cx,e.clientY-g.cy)<6){off();return}
+  if(!ln){ln=document.createElementNS('http://www.w3.org/2000/svg','svg');ln.id='dragLine';ln.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:45';ln.innerHTML='<line stroke-width="1.6" stroke-dasharray="6 4" stroke-linecap="round"/><circle r="4" fill="#fff" stroke="#3d8bfd" stroke-width="1.5"/>';document.body.appendChild(ln)}
+  const l=ln.firstChild,c=ln.lastChild,col=(S.defaults[S.tool]&&S.defaults[S.tool].stroke)||'#3d8bfd';l.setAttribute('x1',g.cx);l.setAttribute('y1',g.cy);l.setAttribute('x2',e.clientX);l.setAttribute('y2',e.clientY);l.setAttribute('stroke',col);c.setAttribute('cx',g.cx);c.setAttribute('cy',g.cy);ln.style.display=''},true);
+ for(const ev of['pointerup','pointercancel','blur'])addEventListener(ev,off,true)}
 window.addEventListener('pointermove',e=>{
  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(S.pinch){if(ptrs.size>=2)movePinch();return}

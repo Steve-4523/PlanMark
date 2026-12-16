@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.8.3",
+ "version": "1.8.4",
  "minShell": "1.0.0",
- "notes": "Fast scrolling: PlanMark now draws many more sheets ahead of time (up to two dozen, more in the direction you are going), so scrolling fast shows sharp sheets. Thumbnails fill in faster too.",
+ "notes": "Snapshot (G) and every other pick-an-area tool now show the box growing as you drag, and you can press-drag-let go or click two corners. Placing a picture shows the picture as you drag it to size. Callout, polyline and similar tools show a line while you press and drag.",
  "files": {
   "index.html": "9ee24b2d204f1a83c4e961edc5787ccd59ef3c33e26022b60a061e1df347305a",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -10,13 +10,13 @@
   "img/icon-32.png": "0b42f6ee2ff38a3ec6eb32d837dd32da7e5d1c2e41f41b9da335de76d27333d4",
   "img/icon-512.png": "27800ebf7351b902204050570406f8c838e5ff9d410514014cb04ca170365fd9",
   "js/account.js": "d2d13830fe6b920deb884c04dca9aae2a2b898a29a7715fc54a29138c1bd9ff6",
-  "js/auto.js": "82305817483b0d6349ec82f1047743dd4416a250e663e5d9399f608577f91a4a",
+  "js/auto.js": "68ac2cf9aed04f0af50d9f5bbfc4b35002ca0b13d3267c5d15e1fb072e3d1beb",
   "js/batch.js": "6d8d07bc44e330524c01e268ec25ebe64d796b2f10fd1d1f25e6cfad74e728d2",
   "js/batch2.js": "b8d59795896d1890278e4084b9b3ec7cf1a393ba244245b862226a8c53ea6aec",
   "js/cad.js": "21cf07073736a23cdb85dc68e4299e407fde45a9f6b746ca472cb05ace22d94e",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "b7cdc4e2e82ea4c848ecf8403be53b548a8aa878ac853dd1e41f3e9d30f738e2",
+  "js/core.js": "69e1c95e6d0fbd8b8b6451ce152fadf5e0fd209a4ada65e7ccb3c4edc8f1ce2d",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "5bf8961e99c1f490ca0a016d72ee993143720597f79b619903ec6ccf361abae2",
@@ -67,6 +67,6 @@
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "a5c58b30064b95ac859c1c4562fa6b583baf2a49a8bc49e678b23aa84ec56023",
   "js/views.js": "74b18041efaf8e4c150a8fd801ad391b507f3ef1c377032499be34ca12f2b8b5",
-  "js/workspace.js": "def54f0800901a7e8f69a6dd2efa7960c8f278ad9345484fb3aff0eefcc980da"
+  "js/workspace.js": "d8f49778120f7cb12b189bb78a313642216aa236bb77006059583bb8d0994f1c"
  }
 }

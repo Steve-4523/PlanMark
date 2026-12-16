@@ -6,11 +6,21 @@ let pick=null;
 function pickRegion(msg){return new Promise(res=>{if(S.tool!=='select')setTool('select');pick={msg,pts:[],res};$('#hint').textContent=msg+' — click the first corner';toast(msg)})}
 H.down=(prev=>(e,p,pt)=>{
  if(pick&&p){pick.pts.push({p:p.num,x:pt[0],y:pt[1]});if(pick.pts.length<2){$('#hint').textContent=pick.msg+' — click the opposite corner';SNAPI={page:p.num,x:pt[0],y:pt[1],k:'end'};redrawPage(p.num);return true}
-  const[a,b]=pick.pts,r=pick.res;pick=null;SNAPI=null;updateRibbon();redrawPage(a.p);r({page:a.p,box:normBox([a.x,a.y],[b.x,b.y])});return true}
+  const[a,b]=pick.pts,r=pick.res;pick=null;pickBox(null);SNAPI=null;updateRibbon();redrawPage(a.p);r({page:a.p,box:normBox([a.x,a.y],[b.x,b.y])});return true}
  if(S.tool==='dfill'&&p){dynamicFill(p,pt);return true}
  if(S.tool==='legend'&&p){const m=newMarkup('legend',p.num,[pt],toolStyle('legend'));pushUndo();S.markups.push(m);afterCreate(m);return true}
  return prev?prev(e,p,pt):false})(H.down);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pick){pick=null;updateRibbon();toast('Cancelled')}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pick){pick=null;pickBox(null);updateRibbon();toast('Cancelled')}},true);
+// Picking an area (Snapshot, Crop, Compare, OCR an area and the rest): the box shows and grows with the mouse from the
+// first corner on, and you can either press-drag-let go, or click one corner and then the other.
+let pbEl=null;function pickBox(r){if(!r){if(pbEl)pbEl.style.display='none';return}
+ if(!pbEl){pbEl=document.createElement('div');pbEl.id='pickBox';pbEl.style.cssText='position:fixed;pointer-events:none;z-index:45;border:1.5px dashed #3d8bfd;background:rgba(61,139,253,.12);box-sizing:border-box';document.body.appendChild(pbEl)}
+ Object.assign(pbEl.style,{display:'',left:r[0]+'px',top:r[1]+'px',width:Math.max(0,r[2]-r[0])+'px',height:Math.max(0,r[3]-r[1])+'px'})}
+function pickAt(e){const a=pick.pts[0],p=S.pages[a.p-1];if(!p)return null;const r=p.el.getBoundingClientRect(),cx=Math.max(r.left,Math.min(r.right,e.clientX)),cy=Math.max(r.top,Math.min(r.bottom,e.clientY));
+ const ax=r.left+a.x/p.w*r.width,ay=r.top+a.y/p.h*r.height;return{p,pt:toPt({clientX:cx,clientY:cy},p),scr:[Math.min(ax,cx),Math.min(ay,cy),Math.max(ax,cx),Math.max(ay,cy)],d:Math.hypot(cx-ax,cy-ay)}}
+addEventListener('pointermove',e=>{if(!pick||pick.pts.length!==1){if(pbEl&&pbEl.style.display!=='none')pickBox(null);return}const q=pickAt(e);if(q)pickBox(q.scr)},true);
+addEventListener('pointerup',e=>{if(!pick||pick.pts.length!==1||e.button!==0)return;const q=pickAt(e);if(!q||q.d<6)return;   // a plain click: wait for the second click
+ const a=pick.pts[0],r=pick.res;pick=null;pickBox(null);SNAPI=null;updateRibbon();redrawPage(a.p);r({page:a.p,box:normBox([a.x,a.y],q.pt)})},true);
 /* ---------- raster helpers ---------- */
 async function grayPage(n,k){const pg=await S.pdf.getPage(n),vp=pg.getViewport({scale:k}),W=Math.ceil(vp.width),Hh=Math.ceil(vp.height),c=document.createElement('canvas');c.width=W;c.height=Hh;
  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,W,Hh);await pg.render({canvasContext:ctx,viewport:vp}).promise;return{c,ctx,W,H:Hh}}
