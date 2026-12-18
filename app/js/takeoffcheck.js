@@ -12,13 +12,14 @@ function needsScale(tool){if(EXEMPT.has(tool))return false;if(tool==='qmeasure')
 function scaleAt(n,pt){try{const v=window.vpScaleAt&&pt&&vpScaleAt(n,pt);if(v)return v}catch(e){}return scaleFor(n)}
 
 // ---- 1. scale first
+// You can measure before the scale is set (as in Bluebeam): the measurement is drawn, shows paper size for now, and
+// takes the real size the moment the page gets its scale. One short note per page says so; nothing is blocked.
+const told=new Set();
 viewer.addEventListener('pointerdown',e=>{
  if(e.button!==0||S.space||S.drawing||!S.pages.length||!needsScale(S.tool))return;
  const p=pageFromEvent(e);if(!p)return;const pt=toPt(e,p);const sc=scaleAt(p.num,pt);if(!sc||!sc.none)return;
- e.stopImmediatePropagation();e.preventDefault();
- toast('Set the scale first. Measuring without a scale gives the wrong size.');
- // the Measure panel opens, where the scale found on the sheet is offered with a Use button
- if(S.cur===p.num)try{const l=document.getElementById('left'),m=document.getElementById('pane-measure');if(m&&l&&(l.classList.contains('hide')||m.classList.contains('hide')||m.offsetParent===null)){l.classList.remove('dlCollapsed');const b=l.querySelector('.tabs [data-tab="measure"]');if(b)b.click();else switchTab('measure')}setTimeout(()=>{try{window.PMScaleDetect&&PMScaleDetect.check()}catch(_){}},60)}catch(_){}
+ const k=S.fileKey+'|'+p.num;if(told.has(k))return;told.add(k);
+ toast('No scale on this page yet. Sizes show at paper size until you set it, then they update.');
 },true);
 
 // ---- 2. Check takeoff

@@ -6,7 +6,9 @@ let L=Object.assign(clone(DEF_LAYOUT),LS.get('pm:layout',{}));L.tabs=Object.assi
 const css=document.createElement('style');document.head.appendChild(css);
 function apply(){const m=innerWidth<=820;
  $$('#left .tabs button').forEach(b=>{b.style.display=L.tabs[b.dataset.tab]===false?'none':''});
- if(!m){$('#left').classList.toggle('hide',!L.left);$('#right').classList.toggle('hide',!L.right)}
+ // In the Revu-style layout the Properties panel is opened and closed by its own switch (Alt+P, right-click > Properties).
+ // An old "right panel hidden" setting used to be re-applied a moment after it opened, so it flashed and vanished.
+ if(!m){$('#left').classList.toggle('hide',!L.left);$('#right').classList.toggle('hide',!L.right&&!document.body.classList.contains('dl'))}
  $('#mlist').style.height=$('#mlist').classList.contains('col')?'':L.listH+'px';if(!m)$('#mlist').style.display=L.list?'':'none';
  css.textContent=`#viewer{background:${L.canvas}}${L.labels?'':'.tb span{display:none}.tb{height:36px}'}${L.mode==='single'?'#pages .page:not(.curp){display:none}':''}`;
  $$('#pages .page').forEach(el=>el.classList.toggle('curp',+el.dataset.p===S.cur));scheduleRender()}
@@ -63,7 +65,12 @@ function renderMeasure(){const pane=$('#pane-measure');if(!pane)return;if(!S.pag
  <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" id="msSc" style="border:1px solid var(--line)">Set scale…</button><button class="btn" id="msCal" style="border:1px solid var(--line)">Calibrate</button></div>
  <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px">${['length','polylength','area','perimeter','volume','circle','count','angle'].map(t=>`<button class="btn" data-mt="${t}" title="${T[t].label}" style="border:1px solid var(--line);padding:0 5px">${icon(t)}</button>`).join('')}<button class="btn" data-mx="cut" title="Cutout: take a part out of an area (draw it inside the area)" style="border:1px solid var(--line);padding:0 5px;flex:0 0 auto"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><rect x="9" y="9" width="7" height="6" stroke-dasharray="2 1.6"/></svg></button><button class="btn" data-mx="fill" title="Dynamic Fill: click inside a room to measure it (J)" style="border:1px solid var(--line);padding:0 5px;flex:0 0 auto"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V6l7-2 9 3v13z"/><path d="M8 16l3-5 3 3 2-3" /><circle cx="17" cy="6" r="2.2" fill="currentColor" stroke="none"/></svg></button></div>
  <div class="sec">This page</div>${tbl(pg)}<div class="sec">Whole document</div>${tbl(ms)}`;
- $('#msSc').onclick=scaleDialog;$('#msCal').onclick=()=>setTool('calibrate');pane.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>setTool(b.dataset.mt));pane.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>b.dataset.mx==='cut'?window.PMCutout&&PMCutout.start():setTool('dfill',{lock:true}))}
+ $('#msSc').onclick=scaleDialog;$('#msCal').onclick=()=>setTool('calibrate');pane.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>setTool(b.dataset.mt));pane.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>b.dataset.mx==='cut'?window.PMCutout&&PMCutout.start():setTool('dfill',{lock:true}));markMeasTool()}
+// the measuring tool that is picked is lit up in the Measure panel
+function markMeasTool(){const pane=document.getElementById('pane-measure');if(!pane)return;const cut=!!(window.PMCutout&&PMCutout.on);
+ pane.querySelectorAll('[data-mt],[data-mx]').forEach(b=>{const on=b.dataset.mt?(b.dataset.mt===S.tool&&!cut):(b.dataset.mx==='cut'?cut:S.tool==='dfill');
+  b.classList.toggle('on',on);b.style.background=on?'var(--acc)':'';b.style.color=on?'#fff':'';b.style.borderColor=on?'var(--acc)':'var(--line)'})}
+{const _ur=updateRibbon;updateRibbon=function(){const r=_ur.apply(this,arguments);try{markMeasTool()}catch(e){}return r}}
 // ---------- File Access (recent files, stored on this device) ----------
 let rdb=null;function ridb(){if(!rdb)rdb=new Promise((res,rej)=>{try{const r=indexedDB.open('planmark-recent',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'key'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return rdb}
 async function rtx(mode,fn){const d=await ridb();return new Promise((res,rej)=>{const t=d.transaction('files',mode),st=t.objectStore('files'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
