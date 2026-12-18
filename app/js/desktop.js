@@ -24,5 +24,11 @@ H.ready.push(()=>{try{window.pmDesktop.onOpenFile(f=>{if(f&&f.bytes)openBytes(ne
  // Coming back from an automatic update: reopen the same files (page and zoom come back per file).
  try{const r=JSON.parse(localStorage.getItem('pm:upd:resume')||'null');localStorage.removeItem('pm:upd:resume');
   if(r&&Date.now()-r.at<120000){if(window.PMWorkspace)PMWorkspace.P.reopenLast=true;setTimeout(()=>toast('Updated to PlanMark '+(window.pmDesktop.webVersion||'')+(r.notes?' — '+r.notes:'')),1500)}}catch(e){}
+ // An update that was downloaded before this window was listening (at start-up, say) was never applied: the app said
+ // "latest version" while still running the old files. Ask what is installed and, if it is newer than what is
+ // running, switch to it the same careful way.
+ const catchUp=async()=>{try{const r=await window.pmDesktop.checkForUpdates();const v=r&&r.version?String(r.version):'';if(v&&(r.state==='ready'||r.state==='up-to-date')&&v!==String(window.pmDesktop.webVersion||''))applySoon({state:'ready',version:v,notes:r.notes||''})}catch(e){}};
+ window.pmCatchUpUpdate=catchUp;window.pmUpdateNow=st=>{pend=st;tries=1e9;try{closeModal()}catch(e){}tick()};   // asked for by hand: no waiting for a pause
+setTimeout(catchUp,8000);setInterval(catchUp,600000);
  const b=$('.brand');if(b)b.title='PlanMark for Windows '+(window.pmDesktop.version||'')+' · app '+(window.pmDesktop.webVersion||'')});
 })();
