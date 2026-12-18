@@ -21,6 +21,8 @@ const famOf=t=>FAM.find(f=>f[2].includes(t));
 const isDL=()=>document.body.classList.contains('dl');
 const faceKey='pm:tg:face';
 let face=Object.assign({},LS.get(faceKey,{}));
+// once: the Highlight button goes back to the freehand marker (the text highlighter is now Ctrl+drag with it)
+if(!LS.get('pm:tg:hl1',false)){LS.set('pm:tg:hl1',true);if(face.highlight==='texthl'){delete face.highlight;LS.set(faceKey,face)}}
 let hiddenFam=new Set();   // families a setup (Estimating / PM / Field) leaves out
 let hiddenRib=null;        // Document buttons a setup leaves out (null = all shown)
 

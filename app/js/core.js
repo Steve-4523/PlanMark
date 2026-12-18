@@ -519,6 +519,12 @@ viewer.addEventListener('pointerdown',e=>{
   {const q=sp(p,pt,e);S.drawing={type:tool,page:p.num,pts:[q,q.slice()],style:toolStyle(tool)}};G={k:'drag',p,cx:e.clientX,cy:e.clientY};return}
  G={k:'click',p,cx:e.clientX,cy:e.clientY};
 });
+// Highlighter: a plain drag is freehand. Hold Ctrl while dragging and it highlights the words you drag across instead
+// (the text highlighter), in the highlighter's color, for that one drag.
+{let on=null;const SW={highlight:'texthl',texthl:'highlight'};   // and the other way round in the text highlighter: Ctrl = freehand
+ addEventListener('pointerdown',e=>{if(e.button!==0||!e.ctrlKey||!SW[S.tool]||S.drawing||!e.target||!e.target.closest||!e.target.closest('#viewer')||!T[SW[S.tool]])return;on={from:S.tool,to:SW[S.tool],cs:S.chestStyle};const h=Object.assign({},S.defaults[S.tool]||{},S.chestStyle||{});S.tool=on.to;S.chestStyle={stroke:h.stroke};},true);
+ const back=()=>{if(!on)return;setTimeout(()=>{const o=on;if(!o)return;on=null;if(S.tool===o.to&&!S.drawing){S.tool=o.from;S.chestStyle=o.cs||null;try{updateRibbon()}catch(e){}}},0)};
+ addEventListener('pointerup',back,true);addEventListener('pointercancel',back,true);}
 // Dimension line (Lines > Dimension), as in Bluebeam: the number on it can be typed in. After you draw one a small box
 // opens on the line with the measured size selected: press Enter to keep it, or type any text or number of your own
 // (it is not tied to the scale). Double-click a dimension to change it; clear the box to go back to the measured size.
