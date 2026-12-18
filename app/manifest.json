@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.8.7",
+ "version": "1.8.8",
  "minShell": "1.0.0",
- "notes": "Highlighter: a plain drag is freehand. Hold Ctrl and drag to highlight words. The Highlight button is back on the freehand marker.",
+ "notes": "Forms: a filled-in field no longer shows twice (the old value under the new one). Long answers stay inside their box, and multi-line answers wrap and keep their line breaks.",
  "files": {
   "index.html": "9ee24b2d204f1a83c4e961edc5787ccd59ef3c33e26022b60a061e1df347305a",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -16,7 +16,7 @@
   "js/cad.js": "21cf07073736a23cdb85dc68e4299e407fde45a9f6b746ca472cb05ace22d94e",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "255051679166688e7b816748f3ddb511e21366b938cddd3281ef00973ee72e60",
+  "js/core.js": "099f8724f0984822120d30e8886315bdadf428fc335962b024b6719a6d51efbc",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "5bf8961e99c1f490ca0a016d72ee993143720597f79b619903ec6ccf361abae2",
@@ -26,7 +26,7 @@
   "js/drafting.js": "280ba8326cf26c5d45725e4381a594c844dbd871b6dc808ea8d5464558c57e86",
   "js/easy.js": "b5ebac155cffcfcd1650291f13fd268d7fe668395b8ff90834280119ff33eb4d",
   "js/editpts.js": "d5ffdc80af194dba0596bf55947e8abcb0f56a1a20e195564867888cb8c294d1",
-  "js/forms3.js": "178abfe509e927f0672160495e7d8ada4c4833d91f5996ab5a8adfa8f649fd2d",
+  "js/forms3.js": "d842a6efc44606b45176c6373eb3a8017428e7894918099c9136860ff59301af",
   "js/i18n-es.js": "7c10e81f1865e7dc2dc6b52bde82c303ba04ef275f865676356482e11fa22327",
   "js/layers.js": "08c07accd9302b32ad21d1336f762a119a04f1eca155e1ef441081e9055a2a4c",
   "js/light.js": "ebcecf2612d4d530698cd9c64ad4d577a0e9ecdf03d479416799693e657dff43",
@@ -54,7 +54,7 @@
   "js/scaledetect.js": "e74e03815ec56d9c2cf8ccd83e4a114e02c31d3f2476510b6fb7a432eedb95db",
   "js/sets.js": "e9cfdfd05c6cba5abc819aca7e0478b2916dc1a705e8f14276a7bcbd7fb9fef2",
   "js/setups.js": "02ded9f52fc44a0bbc8bc4aa3cdd9c6319a2c7a14d4331994cc44f9eaf4595b4",
-  "js/sharp.js": "7e477f936bfb4bfc765c8bcf4017dd931c4a118fde5767120b77dca28c128166",
+  "js/sharp.js": "33fd68a1ef7c28e11978f5e7ab8ff25341b122e81a2cdca181dd40d3a0bc8bdc",
   "js/sheetlinks.js": "bdd0c8973e5828eff51647c1993e33acf8c1fa462c64c9fff5093ce835ec1a1f",
   "js/snap.js": "bdb8bfdce6a098018d41da79235790dbf536608f8abc8850582da1652ad05b78",
   "js/studio.js": "40722b9467be364724490d0a58162bfcd7007927ea96df7f773aee1e2baef920",
@@ -67,6 +67,6 @@
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "0f9ac96a9b2a723ce61f456135a4f8fed0710cbe9db4b1efaab2ee34b29af0a2",
   "js/views.js": "74b18041efaf8e4c150a8fd801ad391b507f3ef1c377032499be34ca12f2b8b5",
-  "js/workspace.js": "1feb0bf5a05e7517292fad2df9edc3420e6b1abc015f70a608b3b0866ab1a07b"
+  "js/workspace.js": "e9d9dd00ee5e976469ace1820252fd22c65250b7005c901dedcf902bf13b76f1"
  }
 }

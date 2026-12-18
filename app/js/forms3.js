@@ -269,7 +269,7 @@ async function loadFields(){FM.fields=[];FM.byName={};FM.loaded=false;FM.pdfInfo
  try{const ids=await doc.getCalculationOrderIds();if(ids)FM.coNames=ids.map(id=>idName[id]).filter(Boolean)}catch(e){}
  if(FM.fields.length)await readPdfScripts();
  try{const js=await doc.getJavaScript();if(js&&js.length&&!FM.docJS.length)FM.docJS=js.map((code,i)=>({name:'Script '+(i+1),code}))}catch(e){}
- FM.loaded=true;runDocJS();recalc(true);renderForms();redrawAll()}
+ FM.loaded=true;runDocJS();recalc(true);renderForms();redrawAll();try{if(FM.fields.length&&formShow)refreshPagesForFields()}catch(e){}}   // pages drawn before the fields were known are redrawn without the PDF's own field text
 // field-level actions and document JavaScript read with pdf-lib (pdf.js does not expose them all)
 async function readPdfScripts(){if(!window.PDFLib||!S.bytes)return;try{const L=PDFLib,d=await L.PDFDocument.load(S.bytes,{ignoreEncryption:true,updateMetadata:false});
  const str=o=>{if(!o)return'';if(o instanceof L.PDFString||o instanceof L.PDFHexString)return o.decodeText();if(o instanceof L.PDFRawStream){try{return new TextDecoder('latin1').decode(L.decodePDFRawStream(o).decode())}catch(e){return''}}if(o instanceof L.PDFName)return o.decodeText?o.decodeText():o.asString();return''};
@@ -379,6 +379,15 @@ function runFieldJS(code,name,value,kind){const ev=JSI.obj();ev.value=value==nul
 /* =====================================================================================
    5. Drawing fields on the page
    ===================================================================================== */
+// breaking a field's text into lines that fit its width (measured, so it matches what is drawn)
+let wrapCx=null;function wrapText(t,fs,w){if(!wrapCx)wrapCx=document.createElement('canvas').getContext('2d');wrapCx.font=fs+'px Helvetica,Arial';const out=[];
+ for(const para of String(t).split(/\r\n|\r|\n/)){let line='';for(const word of para.split(/(\s+)/)){if(!word)continue;const tryL=line+word;if(line&&wrapCx.measureText(tryL).width>w&&word.trim()){out.push(line.replace(/\s+$/,''));line=word}else line=tryL
+   while(wrapCx.measureText(line).width>w&&line.length>1){let k=line.length-1;while(k>1&&wrapCx.measureText(line.slice(0,k)).width>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}out.push(line)}return out}
+/* While the fields are shown, PlanMark draws every field's value itself (the blue text). The page underneath used to be
+   drawn with the PDF's own copy of each filled-in field as well, so every value showed twice, the old one under the new
+   one and never quite lined up. Now the page is drawn without the PDF's field text whenever PlanMark is showing the fields. */
+window.pmAnnotMode=()=>{try{if(formShow&&pdfjsLib.AnnotationMode&&allFields().some(x=>!x.created))return pdfjsLib.AnnotationMode.ENABLE_FORMS}catch(e){}return undefined};
+function refreshPagesForFields(){try{for(const q of S.pages){q.rs=0;if(q.sharpKey!==undefined)q.sharpKey=''}scheduleRender()}catch(e){}}
 H.over.push(n=>{if(!formShow)return'';const pf=prefs(),op=Math.max(0,Math.min(100,+pf.op))/100;let h='';const k=1/S.zoom;
  for(const{f,created}of allFields()){const p=propsOf(f);if(p.hidden)continue;for(const w of f.widgets){if(w.page!==n)continue;const b=w.box,v=valOf(f),hgt=b[3]-b[1],wid=b[2]-b[0];
   const empty=v===''||v==null||v===false;const req=p.required&&empty&&pf.reqHl;
@@ -387,8 +396,13 @@ H.over.push(n=>{if(!formShow)return'';const pf=prefs(),op=Math.max(0,Math.min(10
   else if(f.kind==='radio'){if(v&&v===w.exportValue)h+=`<circle cx="${(b[0]+b[2])/2}" cy="${(b[1]+b[3])/2}" r="${Math.min(hgt,wid)*.25}" fill="#1d4ed8" pointer-events="none"/>`}
   else if(f.kind==='button'){const cap=p.caption||f.name,fs=p.fontSize||Math.min(11,hgt*.6);h+=`<text x="${(b[0]+b[2])/2}" y="${(b[1]+b[3])/2}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="#111827" font-family="Helvetica,Arial" pointer-events="none">${esc(cap)}</text>`}
   else if(f.kind==='list'){const fs=p.fontSize||Math.min(10,hgt*.25);(f.options||[]).slice(0,Math.max(1,Math.floor(hgt/(fs*1.3)))).forEach((o,i)=>{const y=b[1]+fs*1.3*(i+.5);if(o===v)h+=`<rect x="${b[0]+1}" y="${y-fs*.65}" width="${wid-2}" height="${fs*1.3}" fill="#1d4ed8" fill-opacity=".85" pointer-events="none"/>`;h+=`<text x="${b[0]+3}" y="${y}" font-size="${fs}" dominant-baseline="central" fill="${o===v?'#fff':'#1e3a8a'}" font-family="Helvetica,Arial" pointer-events="none">${esc(o)}</text>`})}
-  else if(!empty&&f.kind!=='signature'){const t=display(v,p),fs=p.fontSize||Math.min(11,hgt*.7),al=p.align;const x=al==='center'?(b[0]+b[2])/2:al==='right'?b[2]-2:b[0]+2;
-   h+=`<text x="${x}" y="${(b[1]+b[3])/2}" font-size="${fs}" text-anchor="${al==='center'?'middle':al==='right'?'end':'start'}" dominant-baseline="central" fill="#1e3a8a" font-family="Helvetica,Arial" pointer-events="none">${esc(String(t).slice(0,200))}</text>`}
+  else if(!empty&&f.kind!=='signature'){const t=String(display(v,p)),ml=!!(p.multiline||f.kind==='multiline'||(f.multiline&&f.kind==='text')),fs=p.fontSize||(ml?Math.min(11,Math.max(6,hgt*.7)):Math.min(11,hgt*.7)),al=p.align;
+   const anc=al==='center'?'middle':al==='right'?'end':'start',lx=al==='center'?wid/2:al==='right'?wid-2:2;
+   // the text stays inside its box (a long value no longer runs across the page); a multi-line field wraps and keeps its line breaks
+   h+=`<svg x="${b[0]}" y="${b[1]}" width="${wid}" height="${hgt}" overflow="hidden" pointer-events="none">`;
+   if(ml){const lines=wrapText(t.slice(0,4000),fs,wid-4),lh=fs*1.2;lines.slice(0,Math.max(1,Math.floor((hgt-2)/lh)+1)).forEach((ln,i)=>{h+=`<text x="${lx}" y="${2+fs*.85+i*lh}" font-size="${fs}" text-anchor="${anc}" fill="#1e3a8a" font-family="Helvetica,Arial" xml:space="preserve">${esc(ln)}</text>`})}
+   else h+=`<text x="${lx}" y="${hgt/2}" font-size="${fs}" text-anchor="${anc}" dominant-baseline="central" fill="#1e3a8a" font-family="Helvetica,Arial">${esc(t.replace(/\s*[\r\n]+\s*/g,' ').slice(0,300))}</text>`;
+   h+='</svg>'}
   if(created&&f.widgets.indexOf(w)===0)h+=`<text x="${b[0]}" y="${b[1]-2*k}" font-size="${8*k}" fill="#2563eb" font-family="Helvetica,Arial" pointer-events="none">${esc(f.name)}${p.calc?' ∑':''}</text>`}}return h});
 
 /* =====================================================================================
@@ -660,7 +674,7 @@ function renderForms(){const pane=$('#pane-forms');if(!pane)return;if(!S.pdf){pa
   return`<div class="f3Row" data-fname="${esc(f.name)}" style="border-bottom:1px solid #30363f;padding:5px 0;${p.hidden?'opacity:.5':''}"><div class="row" style="gap:4px;margin-bottom:3px;align-items:center"><span class="f3Grip" draggable="true" data-fdrag="${esc(f.name)}" style="cursor:grab;color:var(--mut);flex:0;padding:0 2px" title="Drag to change tab order">⋮⋮</span><a href="#" data-fgo="${esc(f.name)}" style="color:${miss.has(f.name)?'#f87171':'#7dd3fc'};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}${p.required?' *':''}</a><small style="color:var(--mut);flex:0;white-space:nowrap">${f.kind}${p.calc?' ∑':''}${p.hidden?' hidden':''}${created?' · new':''}</small><button class="btn" data-fup="${i}" style="flex:0;height:22px;padding:0 4px" title="Earlier in tab order">↑</button><button class="btn" data-fdn="${i}" style="flex:0;height:22px;padding:0 4px" title="Later in tab order">↓</button><button class="btn" data-fprop="${esc(f.name)}" style="flex:0;height:22px;padding:0 5px" title="Properties">✎</button>${created?`<button class="btn" data-fed="${esc(f.id)}" style="flex:0;height:22px;padding:0 5px" title="Type, name, delete">⋯</button>`:''}</div>${inp}</div>`}).join('')}</div>`;
  pane.scrollTop=keep;
  $('#fmAdd').onclick=()=>{setTool('formfield');toast('Drag a box where the field goes')};$('#fmAuto').onclick=autoDetect;
- $('#fmShow').onchange=e=>{formShow=e.target.checked;LS.set('pm:formshow',formShow);redrawAll()};$('#fmFlat').onchange=e=>{FS().flatten=e.target.checked;saveScales()};
+ $('#fmShow').onchange=e=>{formShow=e.target.checked;LS.set('pm:formshow',formShow);redrawAll();refreshPagesForFields()};$('#fmFlat').onchange=e=>{FS().flatten=e.target.checked;saveScales()};
  $('#fmMode').onclick=()=>{fmode=!fmode;toast(fmode?'Form editing: press T, M, C, R, D, L, B, S or A, then drag a box':'Form editing off');renderForms()};
  $('#fmImp').onclick=importData;$('#fmExp').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='many')exportMany();else if(v)exportData(v)};
  $('#fmReset').onclick=()=>modal('Reset form','<div class="hint">Clear every field (fields with a default value go back to it)?</div>',[{label:'Cancel',cancel:1},{label:'Reset',pri:1,fn:()=>resetForm(null)}]);
@@ -792,7 +806,7 @@ H.ready.push(()=>{const pane=addTab('forms','Forms');renderForms();
   else if(e.key==='Escape'){fmode=false;renderForms()}},true);
  // in form editing mode the letters create fields, even when another keyboard handler grabbed the letter first
  const _st=setTool;setTool=function(t){const e=window.event;if(fmode&&e&&e.type==='keydown'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&prefs().keys&&t!=='formfield'){const k=FKEYS[String(e.key||'').toLowerCase()];if(k){pendingKind=k;toast(`Drag a box for a ${KLAB[k].toLowerCase()} field`);return _st.call(this,'formfield')}}return _st.apply(this,arguments)};
- H.prefs.push(()=>{formShow=LS.get('pm:formshow',true);redrawAll()})});
+ H.prefs.push(()=>{const was=formShow;formShow=LS.get('pm:formshow',true);redrawAll();if(was!==formShow)refreshPagesForFields()})});
 H.open.push(()=>{closeEditor(false);loadFields()});
 H.ribbon.push({label:'Forms',title:'Fill, create and auto-detect PDF form fields',icon:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M7 8h10M7 12h4M13 12h4M7 16h6"/>',fn:()=>switchTab('forms')});
 // commands for menus and the command search

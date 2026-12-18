@@ -355,7 +355,7 @@ function preview(p){if(p.rs||p._pv)return;try{const t=document.querySelector(`#p
  const c=p.canvas;c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);p._pv=1}catch(e){}}
 async function renderPage(p){const s=targetScale(p);if(Math.abs((p.rs||0)-s)<1e-3)return;if(p.task){if(Math.abs(p.taskScale-s)<1e-3)return;try{p.task.cancel()}catch(e){}}
  const doc=S.pdf;const page=await doc.getPage(p.num);if(doc!==S.pdf)return;const vp=page.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
- const task=page.render({canvasContext:c.getContext('2d'),viewport:vp});p.task=task;p.taskScale=s;
+ const task=page.render({annotationMode:window.pmAnnotMode?pmAnnotMode():undefined,canvasContext:c.getContext('2d'),viewport:vp});p.task=task;p.taskScale=s;
  let used=false;try{await task.promise;if(doc!==S.pdf)return;const old=p.canvas;old.replaceWith(c);p.canvas=c;p.rs=s;p._pv=0;used=true;pmFree(old)}catch(e){}finally{if(p.task===task)p.task=null;if(!used)pmFree(c)}}
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(renderVisible,90)}
 function renderVisible(){const sp=preSpan();

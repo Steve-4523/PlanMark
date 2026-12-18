@@ -28,7 +28,7 @@ async function sharpen(p,C){C=C||MAIN;
  const vp=page.getViewport({scale:sc,offsetX:-x0*sc,offsetY:-y0*sc});
  const c=document.createElement('canvas');c.className='pmSharp';c.width=Math.max(1,Math.ceil((x1-x0)*sc));c.height=Math.max(1,Math.ceil((y1-y0)*sc));
  try{p.sharpTask&&p.sharpTask.cancel()}catch(e){}
- const task=page.render({canvasContext:c.getContext('2d'),viewport:vp});p.sharpTask=task;
+ const task=page.render({annotationMode:window.pmAnnotMode?pmAnnotMode():undefined,canvasContext:c.getContext('2d'),viewport:vp});p.sharpTask=task;
  try{await task.promise}catch(e){pmFree(c);return}finally{if(p.sharpTask===task)p.sharpTask=null}
  if(doc!==C.doc()||!p.el.isConnected){pmFree(c);return}
  Object.assign(c.style,{left:(x0/p.w*100)+'%',top:(y0/p.h*100)+'%',width:((x1-x0)/p.w*100)+'%',height:((y1-y0)/p.h*100)+'%'});
