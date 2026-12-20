@@ -43,6 +43,7 @@ function openDocs(){const V=window.PMViews,out=[];const tabs=(V&&V.tabs)||[];
  for(const t of tabs){const cur=t.id===V.curTab,k=cur?S.fileKey:(t.st&&t.st.fileKey);if(k)out.push({tid:t.id,key:k,name:t.name||(cur?S.fileName:''),cur})}
  if(!tabs.length&&S.fileKey)out.push({tid:null,key:S.fileKey,name:S.fileName,cur:true});return out}
 const isDirty=k=>!!(R[k]&&R[k].dirty);
+QA.anyDirty=()=>{try{return openDocs().some(d=>isDirty(d.key))}catch(e){return true}};   // used by the updater: never reload over unsaved work
 let lastSent='';
 function refresh(){const docs=openDocs(),names=docs.filter(d=>isDirty(d.key)).map(d=>d.name);
  const s=JSON.stringify(names);if(s!==lastSent){lastSent=s;try{dv.setDirty(names)}catch(e){}}
