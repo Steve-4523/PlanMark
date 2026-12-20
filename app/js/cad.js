@@ -133,7 +133,7 @@ function extents(prims,doc){const bs=[];for(const p of prims){if(p.k==='tx'&&pri
  // robust: ignore stray objects far outside where the bulk of the drawing is
  if(bs.length>=8){const cx=bs.map(q=>(q[0]+q[2])/2).sort((a,b)=>a-b),cy=bs.map(q=>(q[1]+q[3])/2).sort((a,b)=>a-b),pc=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round((a.length-1)*f)))];
   const x0=pc(cx,.05),x1=pc(cx,.95),y0=pc(cy,.05),y1=pc(cy,.95),rx=Math.max(x1-x0,y1-y0,1e-9);
-  const f=bs.filter(q=>(q[0]+q[2])/2>=x0-rx*1.5&&(q[0]+q[2])/2<=x1+rx*1.5&&(q[1]+q[3])/2>=y0-rx*1.5&&(q[1]+q[3])/2<=y1+rx*1.5&&(q[2]-q[0])<rx*6&&(q[3]-q[1])<rx*6);if(f.length>=bs.length*.8)bs.splice(0,bs.length,...f)}
+  const f=bs.filter(q=>(q[0]+q[2])/2>=x0-rx*1.5&&(q[0]+q[2])/2<=x1+rx*1.5&&(q[1]+q[3])/2>=y0-rx*1.5&&(q[1]+q[3])/2<=y1+rx*1.5&&(q[2]-q[0])<rx*6&&(q[3]-q[1])<rx*6);if(f.length>=bs.length*.8){bs.length=0;for(const q of f)bs.push(q)}}   // (a spread here overflowed on drawings with 100,000+ objects, so the drawing never fitted the window)
  let a=1e300,b=1e300,c=-1e300,d=-1e300;for(const q of bs){if(q[0]<a)a=q[0];if(q[1]<b)b=q[1];if(q[2]>c)c=q[2];if(q[3]>d)d=q[3]}
  if(c-a<1e-9){a-=1;c+=1}if(d-b<1e-9){b-=1;d+=1}return[a,b,c,d]}
 /* =====================================================================
@@ -165,12 +165,20 @@ function showPane(){const p=ensureShell();if(!CAD.visible){hidden={sb:$('#splitB
 function hidePane(){const p=$('#cadPane');if(!p||!CAD.visible)return;CAD.visible=false;p.classList.remove('on');for(const k of['sb','left','right','ml']){const el=hidden[k];if(el)el.style.display=hidden[k+'Prev']||''}const d=docOf(CAD.cur);if(d&&d.pause)d.pause();chips();try{scheduleRender()}catch(e){}}
 const docOf=id=>CAD.docs.find(d=>d.id===id);
 function showDoc(id){const d=docOf(id);if(!d)return;const p=ensureShell();if(CAD.cur!==id){const o=docOf(CAD.cur);if(o&&o.pause)o.pause()}CAD.cur=id;p.innerHTML='';p.appendChild(d.el);showPane();if(d.resume)d.resume();d.onShow&&d.onShow();chips()}
-function closeDoc(id){const d=docOf(id);if(!d)return;try{d.dispose&&d.dispose()}catch(e){}CAD.docs=CAD.docs.filter(x=>x!==d);if(CAD.cur===id){CAD.cur=null;const n=CAD.docs[CAD.docs.length-1];if(n)showDoc(n.id);else{$('#cadPane').innerHTML='';hidePane()}}chips()}
+function closeDoc(id){const d=docOf(id);if(!d)return;try{d.dispose&&d.dispose()}catch(e){}try{d.el&&d.el.querySelectorAll('canvas').forEach(c=>{c.width=1;c.height=1});d.doc=null;d._prims=null}catch(e){}CAD.docs=CAD.docs.filter(x=>x!==d);if(CAD.cur===id){CAD.cur=null;const n=CAD.docs[CAD.docs.length-1];if(n)showDoc(n.id);else{$('#cadPane').innerHTML='';hidePane()}}chips()}
 async function openCadFile(file){const name=file.name,ext=name.split('.').pop().toLowerCase();const bytes=new Uint8Array(await file.arrayBuffer());return openCadBytes(bytes,name,ext)}
 async function openCadBytes(bytes,name,ext){ext=ext||name.split('.').pop().toLowerCase();
+ // The same file again (dropped twice, or tried again): go to the tab that is already open. Each extra copy used to take
+ // hundreds of MB that was never given back, and a few tries on a big drawing ran the app out of memory.
+ {const same=CAD.docs.find(d=>d.name===name&&d.size===bytes.length);if(same){showDoc(same.id);try{toast(name+' is already open')}catch(e){}return same}}
+ // one at a time: two big drawings read at once doubled the memory needed at the worst moment
+ const run=(CAD.q||Promise.resolve()).then(()=>{const same=CAD.docs.find(d=>d.name===name&&d.size===bytes.length);if(same){showDoc(same.id);return same}return openCadBytes2(bytes,name,ext)});
+ CAD.q=run.catch(()=>{});return run}
+async function openCadBytes2(bytes,name,ext){try{window.PMLog&&PMLog.note('opening CAD file '+name);window.PMLog&&PMLog.log('OPEN','CAD file '+name+' · '+Math.round(bytes.length/1024)+' KB · '+CAD.docs.length+' CAD tabs already open')}catch(e){}
+
  if(ext==='rvt'||ext==='rfa'||ext==='rte'){if(window.PMRevit)return PMRevit.open(bytes,name);modal('Revit file',`<div class="hint">Native Revit files can only be opened by Autodesk software. In Revit use <b>File → Export → IFC</b> and open the .ifc file here — PlanMark shows the full 3D model, levels, element properties and quantities, offline.</div>`,[{label:'OK',cancel:1}]);return}
  const prog=progressModal('Opening '+name+'…');
- try{const d=ext==='ifc'?await IfcDoc(bytes,name,prog):await CadDoc(bytes,name,prog);closeModal();CAD.docs.push(d);showDoc(d.id);return d}
+ try{const d=ext==='ifc'?await IfcDoc(bytes,name,prog):await CadDoc(bytes,name,prog);d.size=bytes.length;closeModal();CAD.docs.push(d);showDoc(d.id);return d}
  catch(e){console.warn(e);closeModal();modal("Couldn't open "+name,`<div class="hint">${esc(e.message||String(e))}</div>${ext==='dwg'?'<div class="hint" style="margin-top:8px">Tip: AutoCAD → Save As → AutoCAD 2018 DXF (or DWG 2013) usually fixes this.</div>':''}`,[{label:'OK',cancel:1}])}}
 function progressModal(msg){modal('CAD / BIM viewer',`<div class="hint" id="cadPMsg">${esc(msg)}</div><div style="height:8px;background:var(--bg);border-radius:4px;margin-top:10px;overflow:hidden"><div id="cadPBar" style="height:100%;width:3%;background:var(--acc);transition:width .2s"></div></div>`,[]);
  return(f,t)=>{const b=$('#cadPBar');if(b&&f!=null)b.style.width=Math.max(3,Math.round(f*100))+'%';const m=$('#cadPMsg');if(m&&t)m.textContent=t}}
