@@ -519,6 +519,25 @@ viewer.addEventListener('pointerdown',e=>{
   {const q=sp(p,pt,e);S.drawing={type:tool,page:p.num,pts:[q,q.slice()],style:toolStyle(tool)}};G={k:'drag',p,cx:e.clientX,cy:e.clientY};return}
  G={k:'click',p,cx:e.clientX,cy:e.clientY};
 });
+// Right-button drag = a selection box, whatever tool is on (as in Bluebeam): press the right button, drag, and a dashed
+// box follows the mouse; let go and everything it touches is selected. Hold Shift to add to what is selected.
+// A plain right-click (no drag) still opens the menu.
+{let g=null,box=null,eat=0;
+ const hide=()=>{if(box)box.style.display='none'};
+ addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||!S.pages.length||S.drawing||S.countId||!e.target||!e.target.closest||!e.target.closest('#viewer'))return;const p=pageFromEvent(e);if(!p)return;
+  g={p,x:e.clientX,y:e.clientY,add:e.shiftKey,on:false}},true);
+ addEventListener('pointermove',e=>{if(!g)return;if(!(e.buttons&2)){g=null;hide();return}
+  if(!g.on){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.on=true}
+  if(!box){box=document.createElement('div');box.id='rSelBox';box.style.cssText='position:fixed;pointer-events:none;z-index:45;border:1.5px dashed #3d8bfd;background:rgba(61,139,253,.10);box-sizing:border-box';document.body.appendChild(box)}
+  const r=g.p.el.getBoundingClientRect(),cx=Math.max(r.left,Math.min(r.right,e.clientX)),cy=Math.max(r.top,Math.min(r.bottom,e.clientY));g.cx=cx;g.cy=cy;
+  Object.assign(box.style,{display:'',left:Math.min(g.x,cx)+'px',top:Math.min(g.y,cy)+'px',width:Math.abs(cx-g.x)+'px',height:Math.abs(cy-g.y)+'px'})},true);
+ addEventListener('pointerup',e=>{const q=g;if(!q||e.button!==2)return;g=null;hide();if(!q.on)return;eat=Date.now();
+  const a=toPt({clientX:q.x,clientY:q.y},q.p),c=toPt({clientX:q.cx,clientY:q.cy},q.p),b=normBox(a,c);
+  const ids=S.markups.filter(m=>{if(m.page!==q.p.num||m.hidden)return false;const k=bboxOf(m);return k[0]<=b[2]&&k[2]>=b[0]&&k[1]<=b[3]&&k[3]>=b[1]}).map(m=>m.id);
+  if(S.tool!=='select')setTool('select');setSel(q.add?[...new Set([...S.sel,...ids])]:ids)},true);
+ addEventListener('pointercancel',()=>{g=null;hide()},true);
+ // the menu that the right button would open at the end of the drag is not wanted
+ addEventListener('contextmenu',e=>{if((g&&g.on)||Date.now()-eat<250){e.preventDefault();e.stopImmediatePropagation()}},true)}
 // Highlighter: a plain drag is freehand. Hold Ctrl while dragging and it highlights the words you drag across instead
 // (the text highlighter), in the highlighter's color, for that one drag.
 {let on=null;const SW={highlight:'texthl',texthl:'highlight'};   // and the other way round in the text highlighter: Ctrl = freehand
