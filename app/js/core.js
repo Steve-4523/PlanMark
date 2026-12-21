@@ -353,7 +353,7 @@ let rBusy=null,thTask=null;
 function rKey(p){const v=viewer.getBoundingClientRect(),r=p.el.getBoundingClientRect(),cy=v.top+v.height/2;return Math.abs((r.top+r.bottom)/2-cy)}
 function preview(p){if(p.rs||p._pv)return;try{const t=document.querySelector(`#pane-pages .thumb[data-p="${p.num}"] canvas`);if(!t||!t._sc||t.width<20)return;
  const c=p.canvas;c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);p._pv=1}catch(e){}}
-async function renderPage(p){const s=targetScale(p);if(Math.abs((p.rs||0)-s)<1e-3)return;if(p.task){if(Math.abs(p.taskScale-s)<1e-3)return;try{p.task.cancel()}catch(e){}}
+async function renderPage(p){const s=p._pre&&p._preS?p._preS:targetScale(p);if(Math.abs((p.rs||0)-s)<1e-3)return;if(p.task){if(Math.abs(p.taskScale-s)<1e-3)return;try{p.task.cancel()}catch(e){}}
  const doc=S.pdf;const page=await doc.getPage(p.num);if(doc!==S.pdf)return;const vp=page.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
  const task=page.render({annotationMode:window.pmAnnotMode?pmAnnotMode():undefined,canvasContext:c.getContext('2d'),viewport:vp});p.task=task;p.taskScale=s;
  let used=false;try{await task.promise;if(doc!==S.pdf)return;const old=p.canvas;old.replaceWith(c);p.canvas=c;p.rs=s;p._pv=0;used=true;pmFree(old)}catch(e){}finally{if(p.task===task)p.task=null;if(!used)pmFree(c)}}
@@ -370,14 +370,34 @@ function renderVisible(){const sp=preSpan();
 // How many: as many as fit a memory allowance (a sheet at fit-to-screen is small, so that is usually two dozen; zoomed
 // far in each drawing is big, so it is fewer), and more of them in the direction you are paging.
 let preDir=1,preLast=0;
+/* Background drawing must never fight your hand. While you are panning, zooming or scrolling, nothing is drawn behind the
+   scenes: sheets ahead, thumbnails and the sharp close-up all wait until you have been still for a moment, and
+   whatever of that was in the middle of being drawn is dropped the instant you move again. (Before, zooming in on a
+   plan set started redrawing every sheet ahead at full size, and it kept doing that while you panned.) */
+let uiDown=false,uiLast=0;
+const userIdle=()=>!uiDown&&performance.now()-uiLast>450;
+{const touch=()=>{uiLast=performance.now();
+   try{if(rBusy&&rBusy._pre&&rBusy.task)rBusy.task.cancel()}catch(e){}
+   try{if(thTask){thTask.cancel();thTask=null}}catch(e){}
+   try{window.PMSharp&&PMSharp.hold&&PMSharp.hold()}catch(e){}};
+ addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#viewer,.vw2')){uiDown=true;touch()}},true);
+ for(const ev of['pointerup','pointercancel','blur'])addEventListener(ev,()=>{if(uiDown){uiDown=false;uiLast=performance.now();clearTimeout(pump.t);pump.t=setTimeout(pump,500)}},true);
+ addEventListener('wheel',e=>{if(e.target&&e.target.closest&&e.target.closest('#viewer,.vw2'))touch()},{capture:true,passive:true});
+ addEventListener('scroll',e=>{const t=e.target;if(t&&(t.id==='viewer'||(t.classList&&t.classList.contains('vw2'))))uiLast=performance.now()},{capture:true,passive:true})}
+// a sheet drawn ahead of time is drawn at screen size, not at the full zoomed-in size: it is only there so the page turn
+// is instant, and the proper drawing replaces it the moment it is on screen. (At full size each one was 16 million
+// pixels of work that was thrown away at the next zoom step.)
+function preScale(q){return Math.min(targetScale(q),Math.sqrt(4e6/Math.max(1,q.w*q.h)))}
+const preNeeds=q=>!q.rs||q.rs<preScale(q)*.8;
 function preSpan(){const c=S.pages[S.cur-1];if(!c)return{a:2,b:1};if(preLast&&S.cur!==preLast)preDir=S.cur>preLast?1:-1;preLast=S.cur;
- const ts=targetScale(c),px=Math.max(1,c.w*c.h*ts*ts),budget=((navigator.deviceMemory||8)>=8?120:60)*1e6,n=Math.max(3,Math.min(24,Math.floor(budget/px)-1));
+ const ts=preScale(c),px=Math.max(1,c.w*c.h*ts*ts),budget=((navigator.deviceMemory||8)>=8?120:60)*1e6,n=Math.max(3,Math.min(24,Math.floor(budget/px)-1));
  const ahead=Math.ceil(n*.7),behind=Math.max(1,n-ahead);return preDir>0?{a:ahead,b:behind}:{a:behind,b:ahead}}
 function preWant(){const now=Date.now(),sp=preSpan(),order=[];for(let i=1;i<=Math.max(sp.a,sp.b);i++){if(preDir>0){if(i<=sp.a)order.push(i);if(i<=sp.b)order.push(-i)}else{if(i<=sp.b)order.push(-i);if(i<=sp.a)order.push(i)}}
- for(const d of order){const q=S.pages[S.cur-1+d];if(q&&!q.vis&&Math.abs((q.rs||0)-targetScale(q))>=1e-3&&!(q._preT&&now-q._preT<4000))return q}return null}
+ for(const d of order){const q=S.pages[S.cur-1+d];if(q&&!q.vis&&preNeeds(q)&&!(q._preT&&now-q._preT<4000))return q}return null}
 async function pump(){if(rBusy){if(rBusy._pre&&rBusy.task&&S.pages.some(p=>p.vis&&Math.abs((p.rs||0)-targetScale(p))>=1e-3)){try{rBusy.task.cancel()}catch(e){}}return}   // what is on screen always goes first
  const want=S.pages.filter(p=>p.vis&&Math.abs((p.rs||0)-targetScale(p))>=1e-3).sort((a,b)=>rKey(a)-rKey(b));let pre=null;
- if(!want.length){pre=preWant();if(!pre){try{H.idle&&H.idle.forEach(f=>f())}catch(e){}return}pre._pre=true;pre._preT=Date.now()}
+ if(!want.length){if(!userIdle()){clearTimeout(pump.t);pump.t=setTimeout(pump,500);return}   // you are moving the sheet: nothing in the background
+  pre=preWant();if(!pre){try{H.idle&&H.idle.forEach(f=>f())}catch(e){}return}pre._pre=true;pre._preS=preScale(pre);pre._preT=Date.now()}
  if(thTask&&!pre){try{thTask.cancel()}catch(e){}thTask=null}   // a thumbnail being drawn gives way to what is on screen
  const p=pre||want[0],doc=S.pdf;rBusy=p;try{await renderPage(p)}catch(e){}rBusy=null;p._pre=false;if(p.rs)p._preT=0;if(doc!==S.pdf)return;
  // a page that left the view while being drawn gets cancelled the next time round
@@ -436,7 +456,7 @@ async function drawThumb(p,c,tok){const want=thumbWant(c);if(!want)return;const 
 const thVis=new Set();const thIO=new IntersectionObserver(es=>{for(const e of es){const n=+e.target.dataset.p;if(e.isIntersecting)thVis.add(n);else thVis.delete(n)}if(S.pdf)drawThumbs(thumbTok)},{rootMargin:'300px'});
 let thRun=0;
 async function drawThumbs(tok){if(thRun===tok)return;thRun=tok;const pane=$('#pane-pages');
- try{for(;;){if(tok!==thumbTok)return;if((rBusy&&!rBusy._pre)||S.pages.some(p=>p.vis&&!p.rs)){await new Promise(r=>setTimeout(r,150));continue}   // the drawing on screen comes first
+ try{for(;;){if(tok!==thumbTok)return;if((rBusy&&!rBusy._pre)||!userIdle()||S.pages.some(p=>p.vis&&!p.rs)){await new Promise(r=>setTimeout(r,150));continue}   // the drawing on screen comes first
    const want=S.pages.filter(p=>thVis.has(p.num)).map(p=>({p,c:pane.querySelector(`.thumb[data-p="${p.num}"] canvas`)})).filter(x=>x.c&&!(x.c._sc&&Math.abs(x.c._sc-Math.min(thumbWant(x.c),1600)/x.p.w)/x.c._sc<.06)&&thumbWant(x.c)>0);
    if(!want.length)return;const free=want.find(x=>x.p.rs&&x.p.canvas&&x.p.canvas.width>=Math.min(thumbWant(x.c),1600)*1.5);
    if(!free&&rBusy&&rBusy._pre){await new Promise(r=>setTimeout(r,150));continue}   // sheets are being drawn ahead: their thumbnails come free in a moment
