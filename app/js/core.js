@@ -623,7 +623,7 @@ async function textMarkup(d,box){const{items,vp}=await pageText(d.page);const re
  const m=newMarkup(d.type,d.page,[[box[0],box[1]],[box[2],box[3]]],d.style);m.rects=rects;m.text=items.filter(it=>{const r=it.vb||null;return true}).length?'':'';pushUndo();S.markups.push(m);afterCreate(m)}
 function afterCreate(m){if(m.type==='stamp'&&S.chestSel!=null){const c=S.chest[S.chestSel];if(c&&c.text)m.text=c.text}
  // a measuring tool stays on after each measurement, ready for the next one (Esc or another tool ends it)
- const stay=S.lock||!!(T[m.type]&&T[m.type].meas&&S.tool===m.type);
+ const stay=S.lock||!!(T[m.type]&&(T[m.type].meas||m.type==='highlight'||m.type==='texthl')&&S.tool===m.type);   // the highlighter too: it stays on until you put it away
  if(!stay&&m.type!=='count')setTool('select');setSel(stay?[]:[m.id],true);commit();
  if(m.type==='text'||m.type==='callout'||m.type==='typewriter'||m.type==='cloudplus'||(m.type==='space'&&!m.text))textDialog(m,true,'text');else if(m.type==='note')textDialog(m,true,'comment')}
 function finishActive(silent){if(S.countId){S.countId=null;hideFinish();if(!S.lock&&!silent)setTool('select');return}finishDrawing()}
