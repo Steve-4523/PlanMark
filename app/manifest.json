@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.9.1",
+ "version": "1.9.2",
  "minShell": "1.0.0",
- "notes": "CAD files: dropping the same DXF or DWG again goes to the tab already open instead of loading another copy, big drawings fit the window, and closing a CAD tab frees its memory. New: Help, Save problem report writes a log of what the app was doing.",
+ "notes": "When something goes wrong, PlanMark now sends its problem report to Olympia by itself, so it can be looked at and fixed the same evening. Help, Save problem report sends one too.",
  "files": {
   "index.html": "6bbc58f529702452b56cd537c053bee923575bcb29e0e100c6788c3ae1dd0ab5",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -32,7 +32,7 @@
   "js/light.js": "ebcecf2612d4d530698cd9c64ad4d577a0e9ecdf03d479416799693e657dff43",
   "js/links3.js": "2c05455d1e2e6cf3c3f9f856f9e5dd98b5fb5f4ad7e896d46f334eb12fec9d3d",
   "js/listpro.js": "3cb69a8e984c1c5a04bcb3553f6aef0ed5cc0f2a64e76d080f099e58fbedf4c8",
-  "js/log.js": "930c21f49f21f9b434825c6a39b59bfd57b7f720688de8f568357487acfeb3a1",
+  "js/log.js": "aaf4a0254fa23266b59efabb2034c19e1f5df596ac896423c0e8a51d985de28b",
   "js/marktext.js": "080b350575a8bd69fcd9ab20b8a6390f57b51bc83b425629492d3eb3415d6bc8",
   "js/measpro.js": "268c1ee3d214307ed345866360b8a023a24623b115c93e40edcf970e0eb6583b",
   "js/ocr.js": "1e0e6c08f64b71b03ddf3850d86b697691bd9391bbc772cb4999f4e5e4500447",

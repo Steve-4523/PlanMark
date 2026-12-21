@@ -2,7 +2,10 @@
    A running record of what the app was doing, kept on this computer only, so that when something goes wrong there is
    something to look at instead of a guess: every error, files opened, tools picked, memory in use, slow moments, updates,
    and whether the last session ended properly or the window died (a crash, a freeze, or a forced close).
-   Help > Save problem report writes it to a text file. Nothing is sent anywhere. */
+   Help > Save problem report writes it to a text file.
+   1.9.2: when something goes wrong (an error, or the last session died) the report is also sent by itself to the Olympia
+   database (planmark_reports), at most once every 10 minutes per computer; Save problem report sends one too. Every evening
+   Claude reads the new reports, fixes what it can and publishes an update. Only the log below is sent, never drawings. */
 (function(){
 const KEY='pm:log',ALIVE='pm:log:alive',MAX=700;
 let lines=[];try{lines=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){lines=[]}
@@ -13,7 +16,31 @@ function mem(){try{const m=performance.memory;if(m)return Math.round(m.usedJSHea
 function flush(){if(!dirty)return;dirty=false;try{if(lines.length>MAX)lines=lines.slice(-MAX);localStorage.setItem(KEY,JSON.stringify(lines))}catch(e){try{lines=lines.slice(-150);localStorage.setItem(KEY,JSON.stringify(lines))}catch(e2){}}}
 function log(kind,msg){try{msg=String(msg==null?'':msg).replace(/\s+/g,' ').slice(0,600);const k=kind+'|'+msg;
   if(k===lastMsg){rep++;if(rep>3)return}else{lastMsg=k;rep=0}       // the same line over and over is written a few times, not hundreds
-  lines.push(stamp()+' '+kind.padEnd(5)+' '+msg);dirty=true;if(kind==='ERROR'||kind==='CRASH'||kind==='START')flush()}catch(e){}}
+  lines.push(stamp()+' '+kind.padEnd(5)+' '+msg);dirty=true;if(kind==='ERROR'||kind==='CRASH'||kind==='START')flush();
+  if(kind==='ERROR'||kind==='CRASH')autoSend(kind+' '+msg)}catch(e){}}
+// ---- sending reports
+const SENT='pm:log:sent',PEND='pm:log:pending',GAP=10*60*1000;let sendT=0,firstBad='';
+function autoSend(headline){if(!firstBad)firstBad=headline;if(sendT)return;
+  let last=0;try{last=+localStorage.getItem(SENT)||0}catch(e){}
+  const wait=Math.max(20000,last+GAP-Date.now());           // wait a little so the lines after the problem are in the report too
+  sendT=setTimeout(()=>{sendT=0;const h=firstBad;firstBad='';send('auto',h)},wait)}
+async function cfg(){try{const A=window.PMAccount&&window.PMAccount.AC;if(A&&A.cfg)return A.cfg}catch(e){}
+  const r=await fetch('config.json',{cache:'no-store'});const c=await r.json();return c.olympia}
+async function post(url,headers,body){const dk=window.pmDesktop;
+  if(dk&&dk.netFetch){const r=await dk.netFetch(url,{method:'POST',headers,body});return r.status>=200&&r.status<300}
+  const r=await fetch(url,{method:'POST',headers,body});return r.ok}
+async function send(kind,headline){
+  try{localStorage.setItem(SENT,String(Date.now()))}catch(e){}
+  const rep={p_device:localStorage.getItem('pm:device')||'unknown',p_version:(dv&&dv.webVersion)||(window.PM_VERSION||'')||'',p_kind:kind,
+    p_headline:String(headline||'').slice(0,500),p_log:'PlanMark problem report · sent '+stamp()+'\n\n'+lines.slice(-400).join('\n')+'\n',p_user_agent:navigator.userAgent.slice(0,400)};
+  try{if(!rep.p_version){const m=await (await fetch('manifest.json',{cache:'no-store'})).json();rep.p_version=m.version||''}}catch(e){}
+  try{const c=await cfg();let auth='Bearer '+c.anonKey;
+    try{if(window.PMAccount&&window.PMAccount.AC&&window.PMAccount.AC.user)auth='Bearer '+await window.PMAccount.token()}catch(e){}
+    const ok=await post(c.url.replace(/\/$/,'')+'/rest/v1/rpc/planmark_report_add',{apikey:c.anonKey,Authorization:auth,'Content-Type':'application/json'},JSON.stringify(rep));
+    if(!ok)throw new Error('not accepted');try{localStorage.removeItem(PEND)}catch(e){}return true}
+  catch(e){try{localStorage.setItem(PEND,JSON.stringify({kind,headline:rep.p_headline}))}catch(_){}return false}}
+// a report that could not be sent (no internet) goes out the next time PlanMark starts
+setTimeout(()=>{try{const p=JSON.parse(localStorage.getItem(PEND)||'null');if(p)send(p.kind,p.headline)}catch(e){}},30000);
 setInterval(flush,4000);
 // ---- did the last session end properly?
 try{const a=JSON.parse(localStorage.getItem(ALIVE)||'null');
@@ -51,7 +78,8 @@ addEventListener('drop',e=>{try{const fs=[...(e.dataTransfer&&e.dataTransfer.fil
 document.addEventListener('visibilitychange',()=>log('VIEW',document.hidden?'window hidden':'window shown'));
 // ---- the report
 function text(){flush();return'PlanMark problem report · made '+stamp()+'\n'+navigator.userAgent+'\n\n'+lines.join('\n')+'\n'}
-function save(){try{const b=new Blob([text()],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PlanMark-report-'+stamp().replace(/[: ]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);try{toast('Problem report saved to your Downloads folder')}catch(e){}}catch(e){}}
-window.PMLog={log,text,save,get lines(){return lines.slice()},note:s=>{lastDo=String(s)}};
+function save(){try{const b=new Blob([text()],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PlanMark-report-'+stamp().replace(/[: ]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);try{toast('Problem report saved to your Downloads folder')}catch(e){}}catch(e){}
+  send('manual','Problem report saved by the user'+(firstBad?' · '+firstBad:'')).then(ok=>{try{toast(ok?'Problem report also sent to Claude for the evening check':'Could not send the problem report now — it will be sent next time')}catch(e){}})}
+window.PMLog={log,text,save,send,get lines(){return lines.slice()},note:s=>{lastDo=String(s)}};
 window.PM_EXTRA_CMDS_LOG=()=>[{id:'log:save',menu:'Help',label:'Save problem report…',key:'',run:save}];
 })();
