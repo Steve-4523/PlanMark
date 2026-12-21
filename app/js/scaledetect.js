@@ -245,12 +245,16 @@ async function propose(n){if(!S.pdf)return null;let rd=await readPage(n);let sca
  last.set(S.fileKey+'|'+n,res);clearTimeout(last.t);last.t=setTimeout(()=>{try{window.PMDrafting&&PMDrafting.decorateThumbs()}catch(e){}},50);return res}   // the thumbnail shows "Sheet says …"
 
 // ---- the Measure panel: when the page has no scale, show what the sheet says, with Use
-function measNote(){clearTimeout(measNote.t);measNote.t=setTimeout(()=>{const pane=document.getElementById('pane-measure');if(!pane||!S.pdf)return;let el=document.getElementById('sdMeas');
+// The note is put back in the same instant the Measure panel redraws itself. It used to come back a quarter of a second
+// later, and the panel redraws whenever you pan across a page edge, so the note blinked off and on and the buttons under
+// it jumped up and down the whole time you moved around the sheet.
+function measNote(){clearTimeout(measNote.t);measNote.t=setTimeout(noteNow,260)}
+function noteNow(){{const pane=document.getElementById('pane-measure');if(!pane||!S.pdf)return;let el=document.getElementById('sdMeas');
  const sc=scaleFor(S.cur),p=last.get(S.fileKey+'|'+S.cur);if(!sc.none||!p||!p.sc){if(el)el.remove();return}
  const meas=pane.querySelector('.meas');if(!meas)return;if(!el){el=document.createElement('div');el.id='sdMeas';el.style.cssText='margin:-2px 0 8px;font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap'}
  if(el.previousElementSibling!==meas)meas.after(el);const ok=passes(p),t=p.test||{};
  el.innerHTML=`<span>${p.source==='sheet'?'Sheet says':'Dimensions say'} <b>${esc(p.sc.label)}</b> ${t.tested?(ok?'<span style="color:#3fb950">✓</span>':'<span style="color:#e3a008">⚠</span>'):''}</span><button class="btn" style="border:1px solid var(--line);height:24px">Use</button>`;
- el.querySelector('button').onclick=()=>{const v=applyProposal(p);if(v===false)return toast('This page has a protected scale');hideBar();afterApply();toast(`Scale set: ${p.sc.label}${v?` · ${v} detail viewport${v>1?'s':''} added`:''}`)}},260)}
+ el.querySelector('button').onclick=()=>{const v=applyProposal(p);if(v===false)return toast('This page has a protected scale');hideBar();afterApply();toast(`Scale set: ${p.sc.label}${v?` · ${v} detail viewport${v>1?'s':''} added`:''}`)}}}
 {const _u=updateScaleBtn;updateScaleBtn=function(){const r=_u.apply(this,arguments);measNote();return r}}
 
 // ---- putting a proposal to use
@@ -324,6 +328,7 @@ async function allPages(){if(!S.pdf)return;const N=S.pages.length,res=[];let sto
 const MEAS_TOOLS=new Set(['length','polylength','area','perimeter','volume','angle','circle','radius','rad3','arclen','count','dfill','qmeasure','dimension','space','calibrate']);
 function measuring(){try{const l=document.getElementById('left'),m=document.getElementById('pane-measure');if(l&&m&&!l.classList.contains('hide')&&!m.classList.contains('hide')&&m.offsetParent!==null)return true}catch(e){}return MEAS_TOOLS.has(S.tool)}
 async function check(){hideBar();if(!S.pdf||!S.pages.length||!measuring())return;const n=S.cur,key=S.fileKey+'|'+n;if(S.scales[n]||S.scales.all||dismissed.has(key))return;
+ if(last.has(key)){noteNow();return}   // this sheet was already read: show what was found, don't read it again
  const my=++busy;await idle();if(my!==busy||S.cur!==n)return;
  // A scanned page the size of office paper (letter, legal, A4) is a document, not a drawing: it is not read with text
  // recognition just because it came on screen. Paging through a 500-page scanned book did that for every page, which is slow
@@ -352,5 +357,5 @@ async function dimUnder(n,a,b){try{const rd=await readPage(n);if(!rd.items.lengt
 window.PM_EXTRA_CMDS_SD=()=>[{id:'sd:check',menu:'Tools',label:'Check scale',key:'',run:checkNow},{id:'sd:all',menu:'Tools',label:'Set scale on every page from its sheet…',key:'',run:allPages}];
 // the drawing a title belongs to (used to open a detail from a detail bubble)
 async function areaOf(n,t){const rd=await readPage(n);return detailBox(rd,[],[t],[])}
-window.PMScaleDetect={readText,idle,areaOf,passes,propose,readPage,printed,dimensions,test,checkNow,check,allPages,applyProposal,afterApply,dimUnder,parseDim,get last(){return last},lastFor:n=>last.get(S.fileKey+'|'+n)};
+window.PMScaleDetect={noteNow,readText,idle,areaOf,passes,propose,readPage,printed,dimensions,test,checkNow,check,allPages,applyProposal,afterApply,dimUnder,parseDim,get last(){return last},lastFor:n=>last.get(S.fileKey+'|'+n)};
 })();
