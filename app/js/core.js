@@ -627,7 +627,9 @@ function afterCreate(m){if(m.type==='stamp'&&S.chestSel!=null){const c=S.chest[S
  // and so do text boxes, callouts and notes (see below). Double-click a tool, as before, to lock any of them on.
  const ONCE=new Set(['calibrate','viewport','space','hlink','fattach','review','pdfedit','edittext','addtext','deltext',
   // things you type into end after one: you click away to finish typing, and with the tool still on that click started another empty box
-  'text','callout','typewriter','note','cloudplus']);
+  'text','callout','typewriter','note','cloudplus',
+  // and things you place and then nudge or resize (your signature, a stamp, a picture): the next click has to grab it, not drop another
+  'cstamp','stamp','image','vsnap','symbol']);
  const stay=S.lock||(S.tool===m.type&&!ONCE.has(m.type));
  if(!stay&&m.type!=='count')setTool('select');setSel(stay?[]:[m.id],true);commit();
  if(m.type==='text'||m.type==='callout'||m.type==='typewriter'||m.type==='cloudplus'||(m.type==='space'&&!m.text))textDialog(m,true,'text');else if(m.type==='note')textDialog(m,true,'comment')}
