@@ -9,3 +9,6 @@ To release an update: change files in `app/`, regenerate `app/manifest.json` wit
 
 ## Website
 `app/` is also the public site planmark.olympiaholdings.com: a Vercel project serves this folder as-is (root directory `app`, no build). It needs no sign-in; files open in the visitor's browser and are never uploaded. `app/vercel.json` sets strict security rules (only its own code runs; it talks only to itself and the Olympia sign-in; it can't be embedded in other sites). Every push to `main` redeploys it.
+
+## Problem reports
+When something goes wrong (an error, or the last session died) PlanMark sends its activity log to the Olympia database table `planmark_reports` through `rpc/planmark_report_add` (at most once every 10 minutes per computer; Help > Save problem report sends one too). Every evening a scheduled Claude check reads the reports with status `new`, fixes what it can here, publishes the update, and marks each report `fixed`, `not_a_bug` or `needs_steve` with a short note.
