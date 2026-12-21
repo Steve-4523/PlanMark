@@ -572,6 +572,10 @@ H.ready.push(()=>{setTimeout(()=>{installWrappers();buildCmds();buildMenu();appl
  if(P.spellUnderline)setTimeout(()=>loadDict().then(()=>redrawAll()).catch(()=>{}),3000)},0)});
 window.addEventListener('beforeunload',rememberSession);
 function addDictWord(w){const d=LS.get('pm:ws:dict',[]);d.push(String(w).toLowerCase());LS.set('pm:ws:dict',[...new Set(d)]);if(WS.dict)WS.dict.add(String(w).toLowerCase())}
+// the ✕ in the Properties panel's title bar hides the panel (Alt+P, or right-click > Properties, shows it again)
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#propsHide'))return;e.preventDefault();
+ try{if(document.body.classList.contains('dl')&&window.PMRevu&&PMRevu.props){if(document.body.classList.contains('dlProps'))PMRevu.props(false);if(S.sel.size)setSel([]);return}}catch(_){}
+ $('#right').classList.add('hide');try{const L=PMLayout.get();L.right=false;PMLayout.set(L)}catch(_){}try{dispatchEvent(new Event('resize'))}catch(_){}});
 window.PMWorkspace={wsVer:WS_VER,appVer:APP_VER,prefDefs,loadDict,okWord,suggest,misspelled,addDictWord,P,TB,get CMDS(){return CMDS},buildCmds,menuItems,ctx,markupMenu,pageMenu,thumbMenu,tabMenu,present,prefsDialog,tbDialog,shortcutSheet,shortcutEditor,about,banner,cycleSel,pasteInPlace,pasteAt,align,alignSize,centerInDoc,roundDialog,
  renderHistory,jumpHistory,renderLinks,scanLinks,LK,renderFlags,movePageTo,copyPageImage,docProps,refresh,reloadDoc,statusKey,spellDialog,geomPts,keyOf,comboOf,applyPrefs,decorateThumbs};
 })();
