@@ -10,7 +10,10 @@ const inField=t=>t&&t.closest&&t.closest('input,textarea,select,[contenteditable
 const _goto=gotoPage;
 gotoPage=function(n){return _goto.call(this,n,true)};
 const _box=scrollToBox;
-scrollToBox=function(n,b){const r=_box.apply(this,arguments);try{viewer.scrollTo({left:viewer.scrollLeft,top:viewer.scrollTop,behavior:'auto'})}catch(e){}return r};
+// Jump straight there, no slow glide. (This used to start the glide and then, meaning to finish it at once, scroll to
+// where the view already was. That cancelled it, so clicking a search result changed the page number and went nowhere.)
+scrollToBox=function(n,b){const st=viewer.scrollTo;viewer.scrollTo=function(o){if(o&&typeof o==='object')o=Object.assign({},o,{behavior:'auto'});return st.call(this,o)};
+ try{return _box.apply(this,arguments)}finally{viewer.scrollTo=st}};
 
 // 2. Sheet labels (A-101) on every page entry, so the page box reads "A-101 (1 of 50)" and thumbnails show them.
 function syncLabels(){for(const p of S.pages){const l=lab(p.num);p.label=l&&l!==String(p.num)?l:''}}
