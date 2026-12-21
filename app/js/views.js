@@ -262,8 +262,11 @@ function activatePane(tid,slot){if(!P2.on)return;
   const hit=tid!=null&&(ps.find(([s,P])=>P.tabId===tid)||ps.find(([s])=>PN.ids[s].includes(tid)));slot=hit?hit[0]:ps[0][0]}
  const P=PN.at[slot];if(tid==null||!tabOf(tid))tid=P.tabId;if(tid==null)return;
  const v2=P.v,vr=viewer.getBoundingClientRect(),mv=S.pages.length?anchorAt(vr.left+vr.width/2,vr.top+vr.height/2):null,mz=S.zoom,oldId=curTab,tool=S.tool;
+ // where each sheet sits on the screen right now, to the pixel: after the switch each is put back exactly there. (The
+ // old way worked from the middle of each pane and was a pixel off every time, so the sheets crept with every jump.)
+ const spot=(pages,v)=>{const vr=v.getBoundingClientRect();for(const q of pages){const r=q.el.getBoundingClientRect();if(r.bottom>vr.top+1&&r.top<vr.bottom-1&&r.width>4)return{n:q.num,x:r.left,y:r.top}}return null};
+ const wasMain=S.pages.length?spot(S.pages,viewer):null,wasPane=tid===P.tabId?spot(P.pages,v2):null;
  const same=tid===P.tabId,pv=same?p2Anchor(P):null,pz=P.zoom,inQ=same&&tid!==oldId?P.pages.filter(q=>q.rs&&q.canvas.width>1):[],oldPages=S.pages.slice();
- viewer.style.visibility='hidden';v2.style.visibility='hidden';
  delete PN.at[slot];PN.at[PN.act]=P;PN.act=slot;P.tabId=oldId;if(!PN.ids[slot].includes(tid))PN.ids[slot].push(tid);layout();
  if(tid!==oldId){switchTo(tabOf(tid));
   // the editor reuses what the pane had already drawn, and the pane reuses the editor's drawings, so nothing flashes white
@@ -273,7 +276,9 @@ function activatePane(tid,slot){if(!P2.on)return;
  if(mv){P.zoom=mz;for(const q of P.pages)sizePageEl(q.el,q,P.zoom,P.rot);}
  if(tid!==oldId)for(const p of oldPages){const q=P.pages[p.num-1];if(!q||!p.rs||p.canvas.width<=1)continue;const c=p.canvas,b=document.createElement('canvas');b.width=b.height=1;c.replaceWith(b);p.canvas=b;const rs=p.rs;p.rs=0;q.canvas.replaceWith(c);q.canvas=c;q.rs=rs}
  const place=()=>{if(pv){const p=S.pages[clamp(pv.n,1,S.pages.length)-1],r=viewer.getBoundingClientRect();if(p){const keep=P2.sync;P2.sync=false;setZoom(pz,{p,pt:pv.pt,cx:r.left+r.width/2,cy:r.top+r.height/2});P2.sync=keep}}
-  if(mv&&!P2.sync)p2ScrollTo(P,mv.p.num,mv.pt,v2.clientWidth/2,v2.clientHeight/2);else if(P2.sync)syncFromMain(true)};
+  if(mv&&!P2.sync)p2ScrollTo(P,mv.p.num,mv.pt,v2.clientWidth/2,v2.clientHeight/2);else if(P2.sync)syncFromMain(true);
+  if(!P2.sync){const fix=(was,pages,v)=>{const q=was&&pages[was.n-1];if(!q)return;const r=q.el.getBoundingClientRect();if(!r.width)return;v.scrollLeft+=Math.round(r.left-was.x);v.scrollTop+=Math.round(r.top-was.y)};
+   fix(wasPane,S.pages,viewer);fix(wasMain,P.pages,v2)}};
  place();if(tool&&tool!==S.tool)try{setTool(tool)}catch(e){}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{place();viewer.style.visibility='';v2.style.visibility='';p2RenderVisible();scheduleRender();updateCur&&updateCur();renderViewBtns();drawRulers()}))}
 // swap the two sides of a split (1.6.3): the panes change places on the screen. Nothing else moves: each keeps its tabs,
