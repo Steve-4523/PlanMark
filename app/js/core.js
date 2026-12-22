@@ -31,6 +31,14 @@ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdf.work
    }
   if(more)later()}
  // a canvas that is no longer shown gives its memory back at once, instead of whenever the browser gets round to it
+ // After half a minute without touching the sheet, the PDF engine's own caches (decoded pictures, fonts, sheet data) are
+ // emptied for every open file. They held several hundred MB that page-by-page release never reached, and with two or
+ // three plan sets open that is what pushes the window toward its memory limit. The first redraw afterwards takes a
+ // moment longer, as it did when the file was first opened; what is on screen stays as it is.
+ let deepAt=-1;setInterval(()=>{try{if(typeof uiLast==='undefined'||uiDown||performance.now()-uiLast<30000||deepAt===uiLast)return;
+   if((typeof rBusy!=='undefined'&&rBusy)||(typeof thTask!=='undefined'&&thTask))return;deepAt=uiLast;
+   for(const d of[...docs]){try{for(const u of d.__pmPages.values())try{u.pg.cleanup()}catch(e){}const r=d.cleanup();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+   try{window.PMLog&&PMLog.log('MEM','idle: PDF caches emptied for '+docs.size+' open file(s)')}catch(e){}}catch(e){}},10000);
  window.pmFree=c=>{try{if(c&&c.width>1){c.width=1;c.height=1}}catch(e){}};
  window.PMTrim={trim,get docs(){return docs.size},get held(){let n=0;for(const d of docs)for(const u of d.__pmPages.values())if(!u.done)n++;return n}};
 })();

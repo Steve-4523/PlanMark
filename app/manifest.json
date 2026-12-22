@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.9.5",
+ "version": "1.9.6",
  "minShell": "1.0.0",
- "notes": "Problem reports: a harmless window-resize message no longer sends a report by itself.",
+ "notes": "Uses much less memory when two or three plan sets are open: after half a minute of not touching the sheet, PlanMark lets go of what it no longer needs. Aimed at the crashes.",
  "files": {
   "index.html": "c44efeaf8dd54397bdeff81c8c5fe66ac6329e3b9f5cc1c6c43e58e891b30394",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -16,7 +16,7 @@
   "js/cad.js": "5ffefe9451396f13375c9221c1052349900407edd5b3d1525a1fa8a62be651a0",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "a584b49be0eca1f525d40af5346cd49aeaf090dd3902dfa5bd7ed25f57a13a07",
+  "js/core.js": "6fc28280883ee1cb4db20d956e2f431b000329f2c202fed4b8b5bc30d7c7d585",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "fbac0f803fdd7596a41c84bdab2a6f632ad8bab0cd15fa52fedcd9aaaeb784dc",
@@ -68,6 +68,6 @@
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "0f9ac96a9b2a723ce61f456135a4f8fed0710cbe9db4b1efaab2ee34b29af0a2",
   "js/views.js": "14337bbe5a256f6c812f209c7083f0579a10aabba75a1729e22b0b744417ad2d",
-  "js/workspace.js": "b59c56bd5505e565f74cd7f71a390306397877e26f48ed72bb1cefee717dac3f"
+  "js/workspace.js": "8bb465093f8daafb42e99eeed9f58347165f83a919240a7b5042e4309cb9cec3"
  }
 }
