@@ -335,7 +335,7 @@ const viewer=$('#viewer'),pagesEl=$('#pages');
 function panRoom(v,box){if(!v||!box)return;const has=box.childElementCount>0,ox=has?Math.max(24,Math.floor(v.clientWidth/2)):24,oy=has?Math.max(24,Math.floor(v.clientHeight/2)):24,px=parseFloat(box.style.getPropertyValue('--ox'))||24,py=parseFloat(box.style.getPropertyValue('--oy'))||24;
  if(ox===px&&oy===py)return;const l=v.scrollLeft,t=v.scrollTop;box.style.setProperty('--ox',ox+'px');box.style.setProperty('--oy',oy+'px');v.scrollLeft=l+ox-px;v.scrollTop=t+oy-py}
 try{const ro=new ResizeObserver(()=>panRoom(viewer,pagesEl));ro.observe(viewer);ro.observe(pagesEl);panRoom(viewer,pagesEl)}catch(e){}   // the sheets too: the room comes when a set is opened
-function redrawPage(n){const p=S.pages[n-1];if(!p)return;let h='';
+function redrawPage(n){const p=S.pages[n-1];if(!p)return;p._stale=false;let h='';
  for(const f of H.under)try{h+=f(n,p)||''}catch(e){console.warn(e)}
  for(const m of S.markups)if(m.page===n&&!m.hidden)h+=markupSvg(m);
  if(S.drawing&&S.drawing.page===n){const d=S.drawing,pm=Object.assign({},d,{pts:d.cursor?[...d.pts,d.cursor]:d.pts,author:settings.author,created:Date.now(),text:d.type==='stamp'?S.stampText:''});
@@ -352,7 +352,12 @@ function redrawPage(n){const p=S.pages[n-1];if(!p)return;let h='';
  if(S.flash&&S.flash.page===n){const b=S.flash.r;h+=`<rect x="${b[0]-2}" y="${b[1]-2}" width="${b[2]-b[0]+4}" height="${b[3]-b[1]+4}" fill="rgba(250,204,21,.35)" stroke="#f59e0b" stroke-width="${2/S.zoom}" pointer-events="none"/>`}
  for(const f of H.over)try{h+=f(n,p)||''}catch(e){console.warn(e)}
  p.svg.innerHTML=h}
-function redrawAll(){S.pages.forEach(p=>redrawPage(p.num))}
+// Redrawing the markups of every sheet at once froze the window for a second or more on a set with thousands of markups,
+// and it ran after every zoom step and every edit. Now only the sheets on screen (in either pane) are redrawn straight
+// away; the others are marked and redrawn when they come near the screen, or a few at a time once the hand is off the mouse.
+function pageWanted(p){if(p.vis)return true;try{return!!(window.pmPageWanted&&pmPageWanted(p.num))}catch(e){return false}}
+function redrawAll(){for(const p of S.pages){if(pageWanted(p))redrawPage(p.num);else p._stale=true}}
+setInterval(()=>{try{if(!S.pages.length||!userIdle())return;const t=performance.now();for(const p of S.pages){if(!p._stale)continue;redrawPage(p.num);if(performance.now()-t>12)break}}catch(e){}},250);
 function targetScale(p){const dpr=Math.min(window.devicePixelRatio||1,3);return Math.min(S.zoom*dpr,Math.sqrt(16e6/(p.w*p.h)),8192/Math.max(p.w,p.h))}
 // Pages are drawn one at a time, the one nearest the middle of the screen first. A page that scrolls out of view
 // before it is drawn is dropped (its work in the PDF engine is cancelled), so a fast scroll never leaves a queue
@@ -410,7 +415,7 @@ async function pump(){if(rBusy){if(rBusy._pre&&rBusy.task&&S.pages.some(p=>p.vis
  const p=pre||want[0],doc=S.pdf;rBusy=p;try{await renderPage(p)}catch(e){}rBusy=null;p._pre=false;if(p.rs)p._preT=0;if(doc!==S.pdf)return;
  // a page that left the view while being drawn gets cancelled the next time round
  if(!p.vis&&p.task){try{p.task.cancel()}catch(e){}}pump()}
-const io=new IntersectionObserver(es=>{for(const e of es){const p=S.pages[+e.target.dataset.p-1];if(p)p.vis=e.isIntersecting}scheduleRender()},{root:viewer,rootMargin:'400px'});
+const io=new IntersectionObserver(es=>{for(const e of es){const p=S.pages[+e.target.dataset.p-1];if(p){p.vis=e.isIntersecting;if(p.vis&&p._stale)redrawPage(p.num)}}scheduleRender()},{root:viewer,rootMargin:'400px'});
 
 /* ---------- open / build ---------- */
 async function openFile(f){if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Please choose a PDF file');return}

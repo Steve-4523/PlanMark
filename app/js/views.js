@@ -305,7 +305,7 @@ function closeInPane(id,slot){if(!P2.on)return closeTab(id);if(slot==null||!PN.i
   const old=PN.act;activatePane(id,elsewhere);return removeSlot(old)}
  PN.ids[slot]=rest;if(slot===PN.act&&curTab===id)switchTo(tabOf(lastOf(rest)));else if(slot!==PN.act&&PN.at[slot].tabId===id)p2Show(PN.at[slot],lastOf(rest));renderTabs()}
 function p2Show(P,id,quiet){const d=docFor(id);if(!d||!P)return;P.tabId=id;P.rot=d.rot;const cont=P.cont;cont.innerHTML='';if(P.io)P.io.disconnect();
- P.io=new IntersectionObserver(es=>{for(const e of es){const q=P.pages[+e.target.dataset.p-1];if(q)q.vis=e.isIntersecting}p2RenderVisible(P)},{root:P.v,rootMargin:'300px'});
+ P.io=new IntersectionObserver(es=>{for(const e of es){const q=P.pages[+e.target.dataset.p-1];if(q){q.vis=e.isIntersecting;if(q.vis&&P.tabId===curTab){const mp=S.pages[q.num-1];if(mp&&mp._stale)redrawPage(q.num)}}}p2RenderVisible(P)},{root:P.v,rootMargin:'300px'});
  P.pages=d.pages.map(p=>{const el=document.createElement('div');el.className='pg2';el.dataset.p=p.num;el.innerHTML=`<canvas width="1" height="1"></canvas><svg viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none"></svg>`;cont.appendChild(el);
   const q={num:p.num,w:p.w,h:p.h,el,canvas:el.querySelector('canvas'),svg:el.querySelector('svg'),rs:0,vis:false};P.io.observe(el);return q});
  const v2=P.v;const p0=P.pages[0];if(p0){const[bw]=boxDims(p0,P.rot);P.zoom=P2.sync?S.zoom:clamp((v2.clientWidth-48)/bw,.05,64)}p2Layout(P);renderTabs();p2Refresh(0,P);
@@ -325,6 +325,7 @@ async function p2RenderPage(P,q,pdf){const dpr=Math.min(window.devicePixelRatio|
 // pane 2 shows the markups only (selection handles belong to the active pane)
 function p2Svg(d,n){if(d.cur){const p=S.pages[n-1];return p?p.svg.innerHTML:''}const keep=S.scales;S.scales=d.scales||{};try{let h='';for(const m of d.markups||[])if(m.page===n&&!m.hidden)h+=markupSvg(m);return h}finally{S.scales=keep}}
 function p2Refresh(n,only){if(!P2.on)return;for(const P of only?[only]:panesOn()){const d=docFor(P.tabId);if(!d)continue;for(const q of P.pages){if(n&&q.num!==n)continue;q.svg.innerHTML=p2Svg(d,q.num);if(d.cur)q.svg.querySelectorAll('.hd,[pointer-events="none"][stroke="#3d8bfd"]').forEach(e=>e.remove())}}}
+window.pmPageWanted=n=>{if(!P2.on)return false;for(const P of panesOn())if(P.tabId===curTab){const q=P.pages[n-1];if(q&&q.vis)return true}return false};
 const _rp=redrawPage;redrawPage=function(n){_rp.apply(this,arguments);if(P2.on)for(const P of panesOn())if(P.tabId===curTab)p2Refresh(n,P)};
 H.change.push(()=>{if(P2.on){clearTimeout(p2Refresh.t);p2Refresh.t=setTimeout(()=>p2Refresh(),60)}});
 function syncPane(P,a){if(Math.abs(P.zoom-S.zoom)>1e-4){P.zoom=S.zoom;for(const q of P.pages)sizePageEl(q.el,q,P.zoom,P.rot)}p2ScrollTo(P,a.p.num,a.pt,P.v.clientWidth/2,P.v.clientHeight/2);p2RenderVisible(P)}
