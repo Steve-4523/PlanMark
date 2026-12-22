@@ -55,6 +55,7 @@ const dv=window.pmDesktop;
 log('START','PlanMark '+(dv?'Windows app, installer '+(dv.version||'?')+', files '+(dv.webVersion||'?'):'website')+' · screen '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+' · window '+innerWidth+'x'+innerHeight+' · cores '+(navigator.hardwareConcurrency||'?')+' · device memory '+(navigator.deviceMemory||'?')+' GB · heap '+mem());
 // ---- errors
 addEventListener('error',e=>{try{if(e&&e.target&&e.target!==window&&e.target.tagName){log('ERROR','could not load '+e.target.tagName.toLowerCase()+' '+(e.target.src||e.target.href||''));return}
+  if(/^ResizeObserver loop/.test(e.message||'')){log('NOTE','(harmless) '+e.message);return}   // the browser saying a layout took two passes; nothing broke, so no report
   const st=e.error&&e.error.stack?String(e.error.stack).split('\n').slice(0,6).map(s=>s.trim().replace(/https?:\/\/[^/]+\//g,'')).join(' < '):'';log('ERROR',(e.message||'error')+' @ '+String(e.filename||'').split('/').pop()+':'+e.lineno+(st?' | '+st:''))}catch(_){}} ,true);
 addEventListener('unhandledrejection',e=>{try{const r=e.reason,st=r&&r.stack?String(r.stack).split('\n').slice(0,6).map(s=>s.trim().replace(/https?:\/\/[^/]+\//g,'')).join(' < '):'';
   const m=r&&r.message?r.message:String(r);if(/Rendering cancelled|RenderingCancelledException|AbortError/i.test(m+' '+(r&&r.name)))return;log('ERROR','(promise) '+m+(st?' | '+st:''))}catch(_){}});
