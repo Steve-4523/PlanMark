@@ -1,0 +1,95 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 6 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 792 612 ]
+/Parent 2 0 R
+/Contents 5 0 R
+>>
+endobj
+5 0 obj
+<<
+/Length 880
+>>
+stream
+0.55 g 0 G 0.7 w 91 141 567 9 re B
+0.55 g 0 G 0.7 w 91 420 159 9 re B
+0.55 g 0 G 0.7 w 340 420 318 9 re B
+0 G 0.5 w
+250 420.5 m 340 420.5 l S
+250 424.5 m 340 424.5 l S
+250 428.5 m 340 428.5 l S
+0.55 g 0 G 0.7 w 91 150 9 270 re B
+0.55 g 0 G 0.7 w 460 150 9 100 re B
+0.55 g 0 G 0.7 w 460 298 9 122 re B
+0 G 0.5 w 460 250 m 412 250 l S 412 250 m 420 280 445 298 460 298 c S
+0.55 g 0 G 0.7 w 649 150 9 270 re B
+0 G 0.4 w
+124 150 m 124 420 l S
+148 150 m 148 420 l S
+172 150 m 172 420 l S
+196 150 m 196 420 l S
+220 150 m 220 420 l S
+244 150 m 244 420 l S
+268 150 m 268 420 l S
+292 150 m 292 420 l S
+316 150 m 316 420 l S
+340 150 m 340 420 l S
+364 150 m 364 420 l S
+388 150 m 388 420 l S
+412 150 m 412 420 l S
+436 150 m 436 420 l S
+0.5 w 100 350 m 460 350 l S 96 346 m 104 354 l S
+160 210 m 300 270 l S
+BT /F1 11 Tf 0 g 220 290 Td (FAMILY ROOM) Tj ET BT /F1 8 Tf 250 354 Td (20 FT) Tj ET
+endstream
+endobj
+6 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000113 00000 n 
+0000000162 00000 n 
+0000000294 00000 n 
+0000001225 00000 n 
+trailer
+<<
+/Size 7
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1295
+%%EOF
