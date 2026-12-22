@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.9.4",
+ "version": "1.9.5",
  "minShell": "1.0.0",
- "notes": "Panning is much smoother when zoomed in: nothing is drawn in the background while you move the sheet. Clicking a search result takes you to it again. Jumping between split panes no longer flashes or creeps. Right-button drag draws a selection box. The scale note no longer blinks. Properties has a close button.",
+ "notes": "Problem reports: a harmless window-resize message no longer sends a report by itself.",
  "files": {
   "index.html": "c44efeaf8dd54397bdeff81c8c5fe66ac6329e3b9f5cc1c6c43e58e891b30394",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -32,7 +32,7 @@
   "js/light.js": "ebcecf2612d4d530698cd9c64ad4d577a0e9ecdf03d479416799693e657dff43",
   "js/links3.js": "2c05455d1e2e6cf3c3f9f856f9e5dd98b5fb5f4ad7e896d46f334eb12fec9d3d",
   "js/listpro.js": "3cb69a8e984c1c5a04bcb3553f6aef0ed5cc0f2a64e76d080f099e58fbedf4c8",
-  "js/log.js": "aaf4a0254fa23266b59efabb2034c19e1f5df596ac896423c0e8a51d985de28b",
+  "js/log.js": "db64b80932d1778011c87ba67542bcfb05848f8122c292cbd1d214fdfee4d379",
   "js/marktext.js": "080b350575a8bd69fcd9ab20b8a6390f57b51bc83b425629492d3eb3415d6bc8",
   "js/measpro.js": "268c1ee3d214307ed345866360b8a023a24623b115c93e40edcf970e0eb6583b",
   "js/ocr.js": "1e0e6c08f64b71b03ddf3850d86b697691bd9391bbc772cb4999f4e5e4500447",
