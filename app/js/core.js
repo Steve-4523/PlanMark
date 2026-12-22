@@ -581,18 +581,35 @@ viewer.addEventListener('pointerdown',e=>{
 // opens on the line with the measured size selected: press Enter to keep it, or type any text or number of your own
 // (it is not tied to the scale). Double-click a dimension to change it; clear the box to go back to the measured size.
 {let box=null;const close=()=>{if(box){const b=box;box=null;b.remove()}};
- function dimEdit(m){close();const p=S.pages[m.page-1];if(!p||m.pts.length<2)return;const r=p.el.getBoundingClientRect(),mx=(m.pts[0][0]+m.pts[1][0])/2,my=(m.pts[0][1]+m.pts[1][1])/2;
-  const el=document.createElement('input');el.id='dimEdit';el.className='ti';el.value=m.dimText||measLabel(m);el.placeholder='measured size';
+ // The same box serves every measurement: its main number, and (seg = side number) the number on one of its sides.
+ function dimEdit(m,seg,at){close();const p=S.pages[m.page-1];if(!p||m.pts.length<2)return;const r=p.el.getBoundingClientRect(),mx=at?at[0]:(m.pts[0][0]+m.pts[1][0])/2,my=at?at[1]:(m.pts[0][1]+m.pts[1][1])/2;
+  const isSeg=seg!=null,n=m.pts.length,cur=isSeg?((m.segN===n&&m.segText&&m.segText[seg])||''):(m.dimText||''),auto=isSeg?(window.pmSegMeasured?pmSegMeasured(m,seg):''):measLabel(Object.assign({},m,{dimText:undefined}));
+  const el=document.createElement('input');el.id='dimEdit';el.className='ti';el.value=cur||auto;el.placeholder='measured size';
   const W=170;el.style.cssText=`position:fixed;z-index:60;width:${W}px;height:28px;text-align:center;font-size:13px;left:${Math.max(4,Math.min(innerWidth-W-4,r.left+mx/p.w*r.width-W/2))}px;top:${Math.max(4,Math.min(innerHeight-34,r.top+my/p.h*r.height-38))}px;box-shadow:0 4px 16px rgba(0,0,0,.45)`;
-  document.body.appendChild(el);box=el;const auto=el.value;el.focus();el.select();
-  const done=keep=>{if(box!==el)return;const v=el.value.trim();close();if(!keep||!byId(m.id))return;const nv=(!v||(v===auto&&!m.dimText))?'':v;if((m.dimText||'')===nv)return;pushUndo();if(nv)m.dimText=nv;else delete m.dimText;m.modified=Date.now();commit();redrawPage(m.page)};
+  document.body.appendChild(el);box=el;el.focus();el.select();
+  const done=keep=>{if(box!==el)return;const v=el.value.trim();close();if(!keep||!byId(m.id))return;const nv=(!v||(v===auto&&!cur))?'':v;if(cur===nv)return;
+   if(window.pmSetTyped)pmSetTyped(m,isSeg?seg:'main',nv);else{pushUndo();if(nv)m.dimText=nv;else delete m.dimText;m.modified=Date.now();commit();redrawPage(m.page)}try{renderProps()}catch(e){}};
   el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape'){e.preventDefault();done(false)}});
   el.addEventListener('blur',()=>done(true));el.addEventListener('pointerdown',e=>e.stopPropagation())}
  window.pmDimEdit=dimEdit;
+ // where the numbers of a measurement sit: [x, y, side number or null for the main number]
+ function labelSpots(q){const pts=q.pts,n=pts.length,out=[],mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(q.type==='dimension'||q.type==='length'){out.push([...mid(pts[0],pts[1]),null]);return out}
+  if(q.type==='polylength'){let bi=1,bl=0;for(let i=1;i<n;i++){const d=dist(pts[i-1],pts[i]);if(d>bl){bl=d;bi=i}}out.push([...mid(pts[bi-1],pts[bi]),null])}
+  else if((q.type==='area'||q.type==='perimeter')&&n>2){const c=centroid(pts);out.push([c[0],c[1],null])}
+  else return out;
+  if(q.style&&q.style.segs){const cl=q.type!=='polylength'&&n>2;for(let i=0;i<(cl?n:n-1);i++)out.push([...mid(pts[i],pts[(i+1)%n]),i])}
+  return out}
  addEventListener('dblclick',e=>{if(!e.target||!e.target.closest||!e.target.closest('#viewer')||S.drawing)return;const p=pageFromEvent(e);if(!p)return;   // (the mouse is captured, so the target is the viewer: go by where the click landed)
-  const r=p.el.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*p.w,Y=(e.clientY-r.top)/r.height*p.h;let m=null,best=14/S.zoom;
-  for(const q of S.markups){if(q.type!=='dimension'||q.page!==p.num||q.locked||q.pts.length<2)continue;const A=q.pts[0],B=q.pts[1],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((X-A[0])*dx+(Y-A[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(X-A[0]-t*dx,Y-A[1]-t*dy)-(+q.style.fontSize||10)*1.2;if(d<best){best=d;m=q}}
-  if(m){e.preventDefault();e.stopImmediatePropagation();dimEdit(m)}},true);
+  const r=p.el.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*p.w,Y=(e.clientY-r.top)/r.height*p.h;let m=null,hit=null,best=1e9;
+  for(const q of S.markups){if(q.page!==p.num||q.locked||q.hidden||!q.pts||q.pts.length<2)continue;const fs=+q.style.fontSize||10;
+   if(q.type==='dimension'){const A=q.pts[0],B=q.pts[1],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((X-A[0])*dx+(Y-A[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(X-A[0]-t*dx,Y-A[1]-t*dy)-fs*1.2;if(d<14/S.zoom&&d<best){best=d;m=q;hit=null}continue}
+   for(const sp of labelSpots(q)){const d=Math.hypot(X-sp[0],Y-sp[1]);if(d<Math.max(16/S.zoom,fs*2.6)&&d<best){best=d;m=q;hit=sp}}}
+  if(m){e.preventDefault();e.stopImmediatePropagation();if(hit)dimEdit(m,hit[2],[hit[0],hit[1]]);else dimEdit(m)}},true);
+ // on the sheet a typed main number replaces the measured one (lists and totals keep the measured size)
+ addEventListener('DOMContentLoaded',()=>{try{let now=null;const ms=markupSvg,ml=measLabel;
+  markupSvg=function(m){const was=now;now=m;try{return ms.apply(this,arguments)}finally{now=was}};
+  measLabel=function(m){if(m&&m===now&&m.dimText&&m.type!=='dimension')return m.dimText;return ml.apply(this,arguments)}}catch(e){console.warn(e)}});
  setTimeout(()=>{const _ac=afterCreate;afterCreate=function(m){const r=_ac.apply(this,arguments);try{if(m&&m.type==='dimension'&&byId(m.id))setTimeout(()=>dimEdit(m),30)}catch(e){}return r}},0)}
 // Point-by-point tools (callout, polyline, area and the like) also take a press-and-drag as two points. Nothing was
 // drawn until the mouse was let go; now a line follows the mouse from where it was pressed.

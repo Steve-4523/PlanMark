@@ -157,7 +157,7 @@ prims=function(m){const s=m.style||{},pts=m.pts||[];let out;
  else out=_prims(m);
  // segment lengths
  if(s.segs&&['polylength','perimeter','area','volume'].includes(m.type)&&pts.length>=2){const sc=scaleOfMarkup(m),f=slopeFactor(s.slope),cl=m.type!=='polylength'&&pts.length>2,n=pts.length;
-  for(let i=0;i<(cl?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n];const L=dist(a,b);if(L*S.zoom<12&&!S.exporting)continue;out.push(alongT(a,b,fmtLen(L*sc.perPt*(m.type==='area'||m.type==='volume'?1:f),sc),s,.75))}}
+  for(let i=0;i<(cl?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n];const L=dist(a,b);if(L*S.zoom<12&&!S.exporting)continue;out.push(alongT(a,b,(m.segText&&m.segN===n&&m.segText[i])||fmtLen(L*sc.perPt*(m.type==='area'||m.type==='volume'?1:f),sc),s,.75))}}
  // hatch patterns (clipped to the shape — identical on screen and in exported PDFs)
  if(s.hatch&&s.hatch!=='none'){const rings=shapeRings(m);if(rings){const col=s.hatchColor||s.stroke,op=s.hatchOp??.8,hw=+s.hatchW||.6;
   if(s.hatch==='solid'){out.splice(1,0,{k:'p',d:rings.map(r=>dPoly(r,true)).join(' '),stroke:null,w:0,so:1,fill:col,fo:op})}
@@ -212,6 +212,15 @@ window.PMSketch={applySketch,openSketch,parseLen};
 /* =====================================================================================
    6. Properties panel additions
    ===================================================================================== */
+function segMeasured(m,i){const pts=m.pts,n=pts.length,sc=scaleOfMarkup(m),f=slopeFactor(m.style.slope);return fmtLen(dist(pts[i],pts[(i+1)%n])*sc.perPt*(m.type==='area'||m.type==='volume'?1:f),sc)}
+window.pmSegMeasured=segMeasured;
+// Typed sizes: the number shown on a measurement, and on each of its sides, can be typed over (as on a dimension line).
+// What is typed is only what the sheet shows: totals and the Markups list keep the measured size. Blank = measured again.
+function setTyped(m,key,val){val=String(val||'').trim();const n=m.pts.length;
+ if(key==='main'){if((m.dimText||'')===val)return false;pushUndo();if(val)m.dimText=val;else delete m.dimText}
+ else{const i=+key;if(m.segN!==n){m.segText={};m.segN=n}if(!m.segText)m.segText={};if((m.segText[i]||'')===val)return false;pushUndo();if(val)m.segText[i]=val;else delete m.segText[i];if(!Object.keys(m.segText).length){delete m.segText;delete m.segN}}
+ m.modified=Date.now();commit();redrawPage(m.page);return true}
+window.pmSetTyped=setTyped;
 const MARKERS=[['default','Circle + check'],['circle','Circle'],['square','Square'],['triangle','Triangle'],['diamond','Diamond'],['check','Check'],['x','X'],['cross','Cross'],['star','Star']];
 const HATCHES=[['none','None'],['solid','Solid'],['diag','Diagonal'],['bdiag','Back diagonal'],['cross','Cross-hatch'],['horiz','Horizontal'],['vert','Vertical'],['grid','Grid'],['dots','Dots'],['brick','Brick'],['concrete','Concrete'],['insul','Insulation'],['earth','Earth']];
 H.props.push((m,mode,type)=>{const t=T[type];if(!t)return'';const st=m?m.style:toolStyle(type);let h='';const sel=v=>v;
@@ -219,7 +228,10 @@ H.props.push((m,mode,type)=>{const t=T[type];if(!t)return'';const st=m?m.style:t
  if(m&&m.locked)h+=`<div class="meas"><b style="font-size:13px;color:#fbbf24">🔒 Locked</b><small>Can't be moved or reshaped.</small><label class="chk" style="margin-top:4px"><input type="checkbox" data-mpl checked> Locked</label></div>`;
  if(['length','polylength','dimension','perimeter','area','arclen'].includes(type)){h+=`<div class="sec">Measurement options</div><div class="row fld"><div><label style="font-size:11px;color:var(--mut)">Slope / pitch</label><input class="ti" data-mp="slope" placeholder="6/12, 30°, 25%" value="${esc(st.slope||'')}"></div>`;
   if(['length','polylength','dimension'].includes(type)){const sc=m?scaleOfMarkup(m):scaleFor(S.cur),u=lenUnit(sc);h+=`<div><label style="font-size:11px;color:var(--mut)">Rise / drop (${u})</label><input class="ti" type="number" step="any" data-mp="rise" data-ru="${u}" value="${st.rise||''}" placeholder="0"></div>`}h+='</div>';
-  if(['polylength','perimeter','area'].includes(type))h+=`<label class="chk fld"><input type="checkbox" data-mp="segs" ${st.segs?'checked':''}> Show segment lengths</label>`}
+  if(['polylength','perimeter','area'].includes(type))h+=`<label class="chk fld"><input type="checkbox" data-mp="segs" ${st.segs?'checked':''}> Show segment lengths</label>`;
+  if(m&&mode!=='multi'&&m.pts&&m.pts.length>=2){h+=`<div class="fld"><label>Typed size <small style="color:var(--mut)">blank = measured</small></label><input class="ti" data-mtx="main" placeholder="${esc(measLabel(Object.assign({},m,{dimText:undefined})))}" value="${esc(m.dimText||'')}"></div>`;
+   if(st.segs&&['polylength','perimeter','area'].includes(type)){const n=m.pts.length,cnt=Math.min(type==='polylength'?n-1:(n>2?n:n-1),24),tx=m.segN===n&&m.segText||{};let r='';for(let i=0;i<cnt;i++)r+=`<div><label style="font-size:11px;color:var(--mut)">Side ${i+1}</label><input class="ti" data-mtx="${i}" placeholder="${esc(segMeasured(m,i))}" value="${esc(tx[i]||'')}"></div>`;
+    h+=`<div class="fld" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${r}</div>`}}}
  if(t.meas&&t.meas!=='angle')h+=`<div class="fld"><label>Caption <small style="color:var(--mut)">{value} {subject} {label} {area} {perimeter} {volume} {count} {depth} {plan}</small></label><input class="ti" data-mp="caption" placeholder="default" value="${esc(st.caption||'')}"></div>`;
  if(type==='count'){const sy=window.PMToolbox?Object.entries(PMToolbox.SYM).map(([k,v])=>['sym:'+k,'Symbol: '+v.name]):[];h+=`<div class="fld"><label>Marker</label><select class="ti" data-mp="marker">${opt([...MARKERS,...sy],st.marker||'default')}</select></div>`}
  if(t.closed||['rect','ellipse','circle','text'].includes(type)){if(type!=='image'&&type!=='viewport'&&type!=='formfield'){h+=`<div class="sec">Hatch</div><div class="row fld"><div style="flex:2"><select class="ti" data-mp="hatch">${opt(HATCHES,st.hatch||'none')}</select></div><div><input type="color" data-mp="hatchColor" value="${st.hatchColor||st.stroke||'#000000'}"></div></div>`;
@@ -234,7 +246,7 @@ function setMp(key,val){const sel=[...S.sel].map(byId).filter(Boolean);
  else if(S.defaults[S.tool]){(S.chestStyle||S.defaults[S.tool])[key]=val;if(key==='rise'){const el=$('#props [data-mp=rise]');(S.chestStyle||S.defaults[S.tool]).riseUnit=el?el.dataset.ru:'ft'}if(!S.chestStyle)LS.set('pm:defaults',S.defaults)}}
 H.ready.push(()=>{const pr=$('#props');
  pr.addEventListener('input',e=>{const k=e.target.dataset.mp;if(!k)return;let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(['hatchSp','hatchW','hatchOp','rise'].includes(k))v=+v;setMp(k,v)});
- pr.addEventListener('change',e=>{mpUndo=false;if(e.target.dataset.mp==='hatch'||e.target.dataset.mp==='marker')renderProps();if(e.target.matches('[data-mpl]')){const m=byId([...S.sel][0]);if(m){pushUndo();m.locked=e.target.checked;commit();renderProps()}}});
+ pr.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.mtx!=null){const m=byId([...S.sel][0]);if(m)setTyped(m,e.target.dataset.mtx,e.target.value);return}mpUndo=false;if(e.target.dataset.mp==='hatch'||e.target.dataset.mp==='marker')renderProps();if(e.target.matches('[data-mpl]')){const m=byId([...S.sel][0]);if(m){pushUndo();m.locked=e.target.checked;commit();renderProps()}}});
  pr.addEventListener('click',async e=>{const m=byId([...S.sel][0]);if(!m)return;const a=e.target.closest('[data-mpact]');
   if(a&&a.dataset.mpact==='attach')attachFiles(m);if(a&&a.dataset.mpact==='lock'){pushUndo();m.locked=true;commit();renderProps()}
   const x=e.target.closest('[data-mpfx]');if(x){pushUndo();m.files.splice(+x.dataset.mpfx,1);commit();renderProps();return}
