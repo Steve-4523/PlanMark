@@ -43,11 +43,27 @@ async function send(kind,headline){
 setTimeout(()=>{try{const p=JSON.parse(localStorage.getItem(PEND)||'null');if(p)send(p.kind,p.headline)}catch(e){}},30000);
 setInterval(flush,4000);
 // ---- did the last session end properly?
-try{const a=JSON.parse(localStorage.getItem(ALIVE)||'null');
- if(a&&!a.clean)log('CRASH','The previous session did not close properly (the window crashed, froze or was killed). It was last alive at '+a.at+', memory '+(a.mem||'?')+', doing: '+(a.last||'?'));}catch(e){}
-let lastDo='starting';
-function beat(clean){try{localStorage.setItem(ALIVE,JSON.stringify({at:stamp(),mem:mem(),last:lastDo,clean:!!clean}))}catch(e){}}
+// 1.9.8: every window keeps its own "still alive" note and holds a browser lock for as long as it lives. A window that is
+// still open (a second window, a tab moved to its own window) is therefore not mistaken for one that crashed.
+const ID=Date.now().toString(36)+Math.random().toString(36).slice(2,8),MINE=ALIVE+':'+ID;
+let lastDo='starting',held=false;
+function beat(clean){try{localStorage.setItem(MINE,JSON.stringify({at:stamp(),t:Date.now(),mem:mem(),last:lastDo,clean:!!clean,lk:held}))}catch(e){}}
+function died(a){log('CRASH','The previous session did not close properly (the window crashed, froze or was killed). It was last alive at '+a.at+', memory '+(a.mem||'?')+', doing: '+(a.last||'?'))}
+async function lastTime(){try{
+  let live=null;try{if(navigator.locks&&navigator.locks.query)live=new Set(((await navigator.locks.query()).held||[]).map(l=>l.name))}catch(e){live=null}
+  const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(ALIVE)===0&&k!==MINE)keys.push(k)}
+  for(const k of keys){let a=null;try{a=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+    if(k===ALIVE){                                            // note left by 1.9.7 or older, which had one note for all windows
+      if(a&&!a.clean&&(!live||Date.now()-(Date.parse(String(a.at).replace(' ','T'))||0)>90000))died(a);
+      try{localStorage.removeItem(k)}catch(e){}continue}
+    if(a&&!a.clean&&live){if(live.has(k))continue;            // that window is still open
+      if(!a.lk&&Date.now()-(a.t||0)<10000)continue}           // that window is only just starting
+    if(a&&!a.clean)died(a);
+    try{localStorage.removeItem(k)}catch(e){}}
+ }catch(e){}}
 beat(false);setInterval(()=>beat(false),5000);
+try{if(navigator.locks&&navigator.locks.request)navigator.locks.request(MINE,()=>{held=true;beat(false);return new Promise(()=>{})}).catch(()=>{})}catch(e){}
+lastTime();
 addEventListener('pagehide',()=>{log('END','window closed or reloaded');flush();beat(true)});
 addEventListener('beforeunload',()=>{flush();beat(true)});
 // ---- start
