@@ -231,14 +231,15 @@ function freePane(P){if(!P)return;if(P.io)P.io.disconnect();P.io=null;if(P.cont)
 function openSplit(o){if(!S.pdf)return toast('Open a PDF first');
  if(P2.on)return splitActive(o||V.orient);   // already split: split the pane you are working in again
  if(o)V.orient=o;saveV();const box=$('#splitBox');
- P2.on=true;PN.act=0;box.classList.add('on');const other=tabs.find(t=>t.id!==curTab),id=other?other.id:curTab;
- PN.ids=[tabs.filter(t=>t.id!==id||id===curTab).map(t=>t.id),[id]];PN.at={1:P2};PN.tree={t:'s',o:V.orient,r:V.splitRatio,a:{t:'l',s:0},b:{t:'l',s:1}};
+ // the new pane opens on the same PDF as the one being split (it used to take another open file out of this pane)
+ P2.on=true;PN.act=0;box.classList.add('on');const id=curTab;
+ PN.ids=[tabs.map(t=>t.id),[id]];PN.at={1:P2};PN.tree={t:'s',o:V.orient,r:V.splitRatio,a:{t:'l',s:0},b:{t:'l',s:1}};
  layout();placeTabBar();p2Show(P2,id);renderTabs();scheduleRender();renderViewBtns();setTimeout(drawRulers,30)}
 function findParent(n,s,par){if(!n)return null;if(n.t==='l')return n.s===s?{node:n,par}:null;return findParent(n.a,s,n)||findParent(n.b,s,n)}
 function splitActive(o){const s=PN.act,f=findParent(PN.tree,s,null);if(!f)return;const r=$('#mainCol').getBoundingClientRect();
  if((o==='h'?r.height:r.width)<300)return toast('This pane is too small to split again');if(nSlots()>=8)return toast('That is as many panes as fit');
- const ids=PN.ids[s],other=ids.filter(x=>x!==curTab),id=other.length?lastOf(other):curTab,ns=PN.ids.length;
- PN.ids.push([id]);if(id!==curTab)PN.ids[s]=ids.filter(x=>x!==id);
+ const id=curTab,ns=PN.ids.length;
+ PN.ids.push([id]);
  const P=getPane();PN.at[ns]=P;const nn={t:'s',o,r:.5,a:{t:'l',s},b:{t:'l',s:ns}};
  if(!f.par)PN.tree=nn;else if(f.par.a===f.node)f.par.a=nn;else f.par.b=nn;
  layout();p2Show(P,id);renderTabs();scheduleRender();p2RenderVisible();renderViewBtns();setTimeout(drawRulers,30)}
