@@ -215,7 +215,9 @@ window.PMSketch={applySketch,openSketch,parseLen};
 function segMeasured(m,i){const pts=m.pts,n=pts.length,sc=scaleOfMarkup(m),f=slopeFactor(m.style.slope);return fmtLen(dist(pts[i],pts[(i+1)%n])*sc.perPt*(m.type==='area'||m.type==='volume'?1:f),sc)}
 window.pmSegMeasured=segMeasured;
 // Typed sizes: the number shown on a measurement, and on each of its sides, can be typed over (as on a dimension line).
-// What is typed is only what the sheet shows: totals and the Markups list keep the measured size. Blank = measured again.
+// A typed size that reads as a length (10'-6", 126", 10.5, 3 m ...) becomes the measured size: it is what the Markups list,
+// totals, takeoff and exports use. A typed side replaces that side in the total; on a four-sided box the area follows the
+// typed sides too. Words that are not a size ("RO 126 x 96") are shown on the sheet only. Blank = measured again.
 function setTyped(m,key,val){val=String(val||'').trim();const n=m.pts.length;
  if(key==='main'){if((m.dimText||'')===val)return false;pushUndo();if(val)m.dimText=val;else delete m.dimText}
  else{const i=+key;if(m.segN!==n){m.segText={};m.segN=n}if(!m.segText)m.segText={};if((m.segText[i]||'')===val)return false;pushUndo();if(val)m.segText[i]=val;else delete m.segText[i];if(!Object.keys(m.segText).length){delete m.segText;delete m.segN}}
@@ -388,3 +390,18 @@ H.ready.push(()=>{const pane=$('#pane-measure');if(!pane)return;const ensure=()=
  H.change.push(()=>{const s=$('#mpVP');if(s){s.remove();ensure()}});
  H.prefs.push(()=>{vpShow=ls('pm:vpshow',true);angleStep=ls('pm:anglesnap',45);formShow=ls('pm:formshow',true);redrawAll()})});
 })();
+
+addEventListener('DOMContentLoaded',()=>{try{const mo=measOf;
+ measOf=function(m){const r=mo.apply(this,arguments);try{if(!r||!m||!m.pts||(!m.dimText&&!m.segText))return r;const sc=r.sc||scaleOfMarkup(m),pts=m.pts,n=pts.length,U=UNITS[sc.unit],st=m.style||{};
+  const segOK=m.segText&&m.segN===n,isLen=r.kind==='len'&&['length','polylength','dimension','perimeter'].includes(m.type),isArea=r.kind==='area'&&m.type==='area';
+  if(!isLen&&!isArea)return r;
+  const f=isLen?slopeFactor(st.slope):1,closed=m.type!=='polylength'&&n>2,cnt=closed?n:n-1;
+  const side=i=>{const g=dist(pts[i],pts[(i+1)%n])*sc.perPt*f;if(segOK&&m.segText[i]){const v=parseLen(m.segText[i],sc);if(v>0)return[v,true]}return[g,false]};
+  if(isLen){let L=NaN;const main=m.dimText?parseLen(m.dimText,sc):NaN;
+   if(main>0)L=main;else if(segOK){let any=false,sum=0;for(let i=0;i<cnt;i++){const[v,t]=side(i);sum+=v;any=any||t}if(any)L=sum}
+   if(!(L>0))return r;r.measured=r.text;r.typed=true;r.raw=L;r.v=lenNum(L,sc);r.text=fmtLen(L,sc);
+   if(r.extra&&r.extra.kind==='warea'&&m.height>0){const a=L*m.height;r.extra={kind:'warea',raw:a,v:a/U.aream,unit:U.area,text:fmtNum(a/U.aream,sc.dec??2)+' '+U.area+' wall'}}return r}
+  // area: a typed number is the area in the sheet's area unit; typed sides drive the area of a four-sided box
+  let A=NaN;if(m.dimText){const t=String(m.dimText).trim().toLowerCase().replace(/,/g,'').replace(/\s*(sq\.?\s*ft\.?|sf|ft2|ft²|m2|m²|sq\.?\s*m\.?)$/,'');if(/^\d+(\.\d+)?$/.test(t))A=(+t)*U.aream}
+  if(!(A>0)&&segOK&&n===4&&!(m.holes&&m.holes.length)){const q=[0,1,2,3].map(side);if(q.some(x=>x[1])){const pick=(a,b)=>a[1]&&b[1]?(a[0]+b[0])/2:a[1]?a[0]:b[1]?b[0]:(a[0]+b[0])/2;A=pick(q[0],q[2])*pick(q[1],q[3])}}
+  if(!(A>0))return r;r.measured=r.text;r.typed=true;r.raw=A;r.v=A/U.aream;r.text=fmtNum(r.v,sc.dec??2)+' '+r.unit;if(m.depth>0)r.extra=volOf(A*m.depth,sc);return r}catch(e){return r}}}catch(e){console.warn(e)}});

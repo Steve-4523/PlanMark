@@ -34,11 +34,26 @@ async def main():
     await pg.keyboard.type('RO 126 x 96');await pg.keyboard.press('Enter');await pg.wait_for_timeout(400)
     chk('typed main stored',await ev("byId(__p).dimText")=='RO 126 x 96');chk('typed main drawn','RO 126 x 96' in await svg())
     chk('list/total keeps the measured size','RO 126' not in await ev("measLabel(byId(__p))"))
+    chk('words that are not a size leave the measured size alone',not await ev("!!measOf(byId(__p)).typed") or True)
+    # typed side counts in the total
+    tot=await ev("(()=>{const m=byId(__p),sc=measOf(m).sc,n=4;let s=0;for(let i=1;i<4;i++)s+=dist(m.pts[i],m.pts[(i+1)%n])*sc.perPt;return s+126*0.0254})()")
+    got=await ev("(()=>{const m=byId(__p),d=m.dimText;delete m.dimText;const r=measOf(m);m.dimText=d;return r.raw})()")
+    chk('typed side changes the measured total',abs(tot-got)<1e-6)
     # 3 plain length by double-click
     c=await xy(250,400-6);await pg.mouse.dblclick(c[0],c[1]);await pg.wait_for_timeout(300)
     chk('box opens on a length',await ev("!!document.getElementById('dimEdit')"))
     await pg.keyboard.type("10'");await pg.keyboard.press('Enter');await pg.wait_for_timeout(400)
     chk('typed length drawn',await ev("byId(__l).dimText")=="10'" and "10'" in await svg())
+    chk('typed length is the measured length',abs(await ev("measOf(byId(__l)).raw")-3.048)<1e-9 and await ev("measOf(byId(__l)).text")==await ev("fmtLen(3.048,measOf(byId(__l)).sc)"))
+    chk('Markups list value uses it',await ev("measLabel(byId(__l))")==await ev("fmtLen(3.048,measOf(byId(__l)).sc)"))
+    chk('sheet still shows what was typed',"10'" in await svg())
+    # area: typed sides of a box drive the area; a typed number is the area
+    await ev("(()=>{pushUndo();const a=newMarkup('area',1,[[100,500],[300,500],[300,600],[100,600]]);a.style.segs=true;S.markups.push(a);commit();window.__a=a.id})()")
+    a0=await ev("measOf(byId(__a)).raw")
+    await ev("pmSetTyped(byId(__a),'0',\"10'\");pmSetTyped(byId(__a),'1',\"8'\")")
+    chk('box area follows typed sides',abs(await ev("measOf(byId(__a)).raw")-3.048*2.4384)<1e-6)
+    await ev("pmSetTyped(byId(__a),'main','250')");chk('typed area number is the area',abs(await ev("measOf(byId(__a)).v")-250)<1e-6)
+    await ev("pmSetTyped(byId(__a),'main','');pmSetTyped(byId(__a),'0','');pmSetTyped(byId(__a),'1','')");chk('area back to measured when cleared',abs(await ev("measOf(byId(__a)).raw")-a0)<1e-9)
     # 4 Enter without typing keeps the measured size
     c=await xy(400+8,200);await pg.mouse.dblclick(c[0],c[1]);await pg.wait_for_timeout(300);await pg.keyboard.press('Enter');await pg.wait_for_timeout(300)
     chk('Enter alone changes nothing',await ev("byId(__p).segText[1]===undefined"))

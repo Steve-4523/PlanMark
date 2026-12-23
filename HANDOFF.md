@@ -32,7 +32,7 @@ A Bluebeam Revu-style PDF markup and takeoff app for the owner of a New Jersey h
   (not live). Publish to `main` when he says "update" or "publish", or straight away when it is serious (lost work,
   crash, freeze). Tell him each time what is waiting.
 - Waiting in `next` right now: typed sizes on any measurement and on each of its sides (double-click a number on the
-  sheet, or Properties > Measure). Tested 20/20 in `tools/tests/test_typed.py`. Not yet published.
+  sheet, or Properties > Measure); a typed size also becomes the measured size. Tested in `tools/tests/test_typed.py`.
 
 ## How to publish
 
@@ -116,6 +116,7 @@ of a dozen wrappers. Check the whole chain before assuming what a call does.
 - Never confirmed on his Windows machine: the original lag/reload/crash reports from before the log existed.
 - One screenshot showed "app files 1.7.8" while 1.9.6 was installed; the reports from the same hour say 1.9.5 was
   running. Not explained. If a report shows an old "files" version at START, look at the updater.
-- A typed dimension or typed size is display only; totals use the measured length.
+- A typed size that reads as a length becomes the measured size (lists, totals); words that are not a size are
+  display only. On areas, typed sides change the area only for a four-sided box.
 - Stamp sync between computers is untested. Very heavy sets still have slow thumbnails.
 - With the Markups list open on a set with thousands of markups, rows take a few seconds to fill in.
