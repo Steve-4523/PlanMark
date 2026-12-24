@@ -21,7 +21,7 @@ function fit(m){if(m.type!=='text'&&m.type!=='callout')return;const s=m.style,fs
  const i0=m.type==='callout'?1:0,b=normBox(m.pts[i0],m.pts[i0+1]),pad=Math.max(3,fs*.35);
  const need=wrap(m.text||' ',b[2]-b[0]-pad*2,fs,ft).length*fs*1.2+pad*2;
  const h=Math.max(ED&&ED.m===m?ED.minH:0,need);if(Math.abs(h-(b[3]-b[1]))<.01)return;
- const nb=[[b[0],b[1]],[b[2],b[1]+h]];if(m.type==='callout')m.pts=[m.pts[0],nb[0],nb[1]];else m.pts=nb}
+ const nb=[[b[0],b[1]],[b[2],b[1]+h]];if(m.type==='callout')m.pts=[m.pts[0],nb[0],nb[1],...m.pts.slice(3)];else m.pts=nb}
 
 function place(){if(!ED)return;const{m,ta}=ED,p=pageOf(m);if(!p||!p.el.isConnected){finish();return}
  const r=p.el.getBoundingClientRect(),k=r.width/p.w,g=geom(m),s=m.style,b=g.b;

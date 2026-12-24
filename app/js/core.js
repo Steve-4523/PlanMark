@@ -279,7 +279,7 @@ function prims(m){
  case'ellipse':L(dEll(normBox(pts[0],pts[1])),{fill,fo});break;
  case'polygon':L(dPoly(pts,pts.length>2),{fill,fo});break;
  case'cloud':L(pts.length>2?dCloud(pts,s.cloud||9):dPoly(pts),{fill,fo,dash:false});break;
- case'callout':{const tip=pts[0];if(pts.length<3){L(dPoly(pts));break}const b=normBox(pts[1],pts[2]),e=leaderEnd(tip,b);L(dPoly([e,tip]));out.push(arrowHead(e,tip,s));L(dBox(b),{fill,fo});boxText(b);break}
+ case'callout':{const tip=pts[0];if(pts.length<3){L(dPoly(pts));break}const b=normBox(pts[1],pts[2]),e=leaderEnd(tip,b);L(dPoly([e,tip]));out.push(arrowHead(e,tip,s));L(dBox(b),{fill,fo});boxText(b);for(const t2 of pts.slice(3)){const e2=leaderEnd(t2,b);L(dPoly([e2,t2]));out.push(arrowHead(e2,t2,s))}break}   // pts[3..] = added leaders
  case'note':{const[x,y]=pts[0];L(dPoly([[x,y],[x+18,y],[x+18,y+13],[x+13,y+18],[x,y+18]],true),{fill:fill||'#ffd84d',fo:1,w:1,dash:false});
   L(dPoly([[x+4,y+5],[x+14,y+5]]),{w:1,dash:false});L(dPoly([[x+4,y+9],[x+14,y+9]]),{w:1,dash:false});L(dPoly([[x+4,y+13],[x+10,y+13]]),{w:1,dash:false});break}
  case'stamp':{const g=stampGeom(m),b=g.b,w=s.width??2,ins=w*1.8;L(dBox(b),{w,dash:false});L(dBox([b[0]+ins,b[1]+ins,b[2]-ins,b[3]-ins]),{w:w*.5,dash:false});
@@ -318,7 +318,7 @@ function markupSvg(m,prev){const ps=prims(m);let h=ps.map(primSvg).join('');
  return`<g class="mk" data-id="${m.id}">${h}<path class="hit" d="${hd}" stroke-width="${hw.toFixed(2)}" pointer-events="${all?'all':'stroke'}"/></g>`}
 function handlesOf(m){const t=T[m.type];if(['pen','highlight','note','stamp','typewriter','symbol','legend'].includes(m.type)||t.textm)return[];
  const corners=(a,b,pre)=>{const x=normBox(a,b);return[[x[0],x[1],pre+'0'],[x[2],x[1],pre+'1'],[x[2],x[3],pre+'2'],[x[0],x[3],pre+'3']]};
- if(t.box)return corners(m.pts[0],m.pts[1],'c');if(m.type==='callout'&&m.pts.length>2)return[[m.pts[0][0],m.pts[0][1],'p0'],...corners(m.pts[1],m.pts[2],'c')];
+ if(t.box)return corners(m.pts[0],m.pts[1],'c');if(m.type==='callout'&&m.pts.length>2)return[[m.pts[0][0],m.pts[0][1],'p0'],...corners(m.pts[1],m.pts[2],'c'),...m.pts.slice(3).map((q,i)=>[q[0],q[1],'p'+(i+3)])];
  return m.pts.map((p,i)=>[p[0],p[1],'p'+i])}
 function applyHandle(m,k,pt,orig){const i=+k.slice(1);
  if(k[0]==='p'){m.pts[i]=pt;return}
@@ -633,7 +633,7 @@ window.addEventListener('pointermove',e=>{
  case'drag2nd':{const d=S.drawing;if(d){d.pts[1]=constrain(d.pts[0],sp(p,pt,e),e,d.type);redrawPage(p.num)}break}
  case'handle':{if(!G.undone){pushUndo();G.undone=true}applyHandle(G.m,G.key,sp(p,pt,e),G.orig);redrawPage(p.num);liveMeasure(G.m);break}
  case'move':{const dx=pt[0]-G.start[0],dy=pt[1]-G.start[1];if(!G.moved&&Math.hypot(dx,dy)*S.zoom<3)break;if(!G.undone){pushUndo();G.undone=true}G.moved=true;
-  const pg=new Set();for(const[id,o]of G.orig){const m=byId(id);if(!m)continue;m.pts=o.map((q,i)=>G.tipFix===id&&i===0?[q[0],q[1]]:[q[0]+dx,q[1]+dy]);pg.add(m.page)}pg.forEach(redrawPage);break}
+  const pg=new Set();for(const[id,o]of G.orig){const m=byId(id);if(!m)continue;m.pts=o.map((q,i)=>G.tipFix===id&&(i===0||i>2)?[q[0],q[1]]:[q[0]+dx,q[1]+dy]);pg.add(m.page)}pg.forEach(redrawPage);break}
  case'marquee':G.b=pt;redrawPage(p.num);break;
  case'erase':eraseAt(e.clientX,e.clientY,G);break;
  }});

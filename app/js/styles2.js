@@ -165,10 +165,12 @@ function applyTextLayout(m,out){if(!needsLayout(m))return out;const s=m.style;co
  const L=layoutRich(richSpans(m),s.wrapOff?Infinity:box[2]-box[0]-2*pad,+s.lh||1.2,!!s.vert);emitText(m,box,L,pad,keep);return keep}
 function applyBorder(m,out){const s=m.style;if(!s.border||!['text','callout'].includes(m.type))return out;const box=textBox(m);if(!box)return out;const d=dBox(box),i=out.findIndex(p=>p.k==='p'&&p.d===d);if(i<0)return out;const p=Object.assign({},out[i]);
  if(s.border==='none')p.stroke=null;else if(s.border==='cloud'){p.d=dCloud([[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],Math.max(4,+s.cloud||7));p.dash=''}else if(['dash','dot','dashdot'].includes(s.border))p.dash=s.border;else p.dash='';out[i]=p;return out}
-function applyLeader(m,out){const s=m.style;if(m.type!=='callout'||m.pts.length<3||!(+s.knee>0||s.leadHead))return out;const tip=m.pts[0],b=normBox(m.pts[1],m.pts[2]),e=leaderEnd(tip,b),dl=dPoly([e,tip]);
- const i=out.findIndex(p=>p.k==='p'&&p.d===dl);if(i<0)return out;const res=out.slice();res.splice(i,res[i+1]&&res[i+1].fill===s.stroke?2:1);
- const kn=+s.knee||0;let pts=[e,tip];if(kn>0){const sx=e[0]===b[0]?-1:e[0]===b[2]?1:0,sy=sx?0:(e[1]===b[1]?-1:1);const k=[e[0]+sx*kn,e[1]+sy*kn];pts=[e,k,tip]}
- res.splice(i,0,{k:'p',d:dPoly(pts),stroke:s.stroke,w:s.width??1,so:s.opacity??1,fill:null,fo:1,dash:''});const hp=[];const head=s.leadHead||'arrow';if(head!=='none')headPrim(hp,pts[pts.length-2],tip,s,head);res.splice(i+1,0,...hp);return res}
+function applyLeader(m,out){const s=m.style;if(m.type!=='callout'||m.pts.length<3||!(+s.knee>0||s.leadHead))return out;const b=normBox(m.pts[1],m.pts[2]);let res=out;
+ for(const tip of[m.pts[0],...m.pts.slice(3)]){const e=leaderEnd(tip,b),dl=dPoly([e,tip]);   // the first leader and any added ones get the same bend and end
+  const i=res.findIndex(p=>p.k==='p'&&p.d===dl);if(i<0)continue;if(res===out)res=out.slice();res.splice(i,res[i+1]&&res[i+1].fill===s.stroke?2:1);
+  const kn=+s.knee||0;let pts=[e,tip];if(kn>0){const sx=e[0]===b[0]?-1:e[0]===b[2]?1:0,sy=sx?0:(e[1]===b[1]?-1:1);const k=[e[0]+sx*kn,e[1]+sy*kn];pts=[e,k,tip]}
+  res.splice(i,0,{k:'p',d:dPoly(pts),stroke:s.stroke,w:s.width??1,so:s.opacity??1,fill:null,fo:1,dash:''});const hp=[];const head=s.leadHead||'arrow';if(head!=='none')headPrim(hp,pts[pts.length-2],tip,s,head);res.splice(i+1,0,...hp)}
+ return res}
 // rich text editor
 function rtHtml(spans){return spans.map(sp=>{const st=[sp.b?'font-weight:bold':'',sp.i?'font-style:italic':'',(sp.u||sp.s)?`text-decoration:${sp.u?'underline ':''}${sp.s?'line-through':''}`:'',`color:${sp.c}`,`font-size:${(sp.sz*1.3).toFixed(1)}px`,`font-family:${FONTS[sp.f]||FONTS.Helvetica}`].filter(Boolean).join(';');return`<span style="${esc(st)}">${esc(sp.t).replace(/\n/g,'<br>')}</span>`}).join('')}
 function rgbHex(c){const m=String(c).match(/\d+(\.\d+)?/g);if(!m)return'#000000';return'#'+m.slice(0,3).map(v=>(+v|0).toString(16).padStart(2,'0')).join('')}

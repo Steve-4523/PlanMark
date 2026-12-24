@@ -48,6 +48,13 @@ const copyText=async(t,what)=>{try{await navigator.clipboard.writeText(t)}catch(
 function valueOf(m){if(m.type==='count')return{kind:'count',v:m.pts.length,unit:'',text:String(m.pts.length)};try{const r=measOf(m);return r&&r.text?r:null}catch(e){return null}}
 const curPage=n=>{if(n!==S.cur){S.cur=n;try{updateCurUI()}catch(e){}}};
 const NO_AGAIN=new Set(['image','fattach','symbol','cstamp','review','texthl','underline','strikeout','squiggly','hlink','viewport','space','calibrate']);
+// Add leader (Bluebeam): the next click on the same sheet is where the new arrow points. Esc or a click elsewhere cancels.
+function addLeader(m){const p=S.pages[m.page-1];if(!p)return;setTool('select');setSel([m.id],true);viewer.classList.add('pmPick');const was=viewer.style.cursor;viewer.style.cursor='crosshair';toast('Click where the new leader should point');
+ const end=()=>{viewer.style.cursor=was;viewer.classList.remove('pmPick');removeEventListener('pointerdown',down,true);removeEventListener('keydown',key,true)};
+ const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end()}};
+ const down=e=>{if(e.button!==0){end();return}const hp=e.target&&e.target.closest&&e.target.closest('#viewer')?pageFromEvent(e):null;end();if(!hp||hp.num!==m.page||!byId(m.id))return;
+  e.preventDefault();e.stopImmediatePropagation();pushUndo();m.pts.push(toPt(e,hp));m.modified=Date.now();commit();redrawPage(m.page);setSel([m.id],true)};
+ setTimeout(()=>{addEventListener('pointerdown',down,true);addEventListener('keydown',key,true)},0)}
 function another(m){if(m.type==='stamp'&&m.text)S.stampText=m.text;setTool(m.type,{style:clone(m.style),subject:m.subject})}
 function continueCount(m){curPage(m.page);setTool('count',{style:clone(m.style),subject:m.subject});S.countId=m.id;try{showFinish()}catch(e){}toast('Click each item to add it to this count — press Enter when done')}
 function showInList(m){try{if(document.body.classList.contains('dl')){if(!document.body.classList.contains('dlML'))$('#dlMLBtn').click()}else{const ml=$('#mlist');if(ml&&ml.style.display==='none'){ml.style.display='';scheduleRender()}}}catch(e){}
@@ -66,6 +73,7 @@ function markupItems(items,{m,from}){
   if(isMeas&&m.type!=='count'&&sc.none)top.push({label:'Scale is not set — set it…',run:()=>{curPage(m.page);scaleDialog()}});
   if(window.PMInlineText&&(PMInlineText.types.has(m.type)||m.type==='note'||m.type==='flag')&&!m.locked&&!m.lock)top.push({label:m.type==='note'||m.type==='flag'?'Edit note…':'Edit text',key:'Double-click',run:()=>PMInlineText.edit(m)});
   if(m.type==='count'&&!m.locked)top.push({label:'Add more to this count',run:()=>continueCount(m)});
+  if(m.type==='callout'&&m.pts.length>2&&!m.locked&&!m.lock){top.push({label:'Add leader',run:()=>addLeader(m)});if(m.pts.length>3)top.push({label:'Remove added leader',run:()=>{pushUndo();m.pts.pop();m.modified=Date.now();commit();redrawPage(m.page)}})}
   if(!NO_AGAIN.has(m.type)&&T[m.type]&&!isNav(m.type))top.push({label:m.type==='stamp'?'Place another like this':`Draw another like this`,run:()=>another(m)});
   if(isMeas&&m.type!=='count'&&!sc.none)top.push({label:`Scale: ${sc.label} — change…`,run:()=>{curPage(m.page);scaleDialog()}})}
  else{const vs=sel.map(valueOf),all=vs.every(Boolean)&&vs.every(v=>v.kind===vs[0].kind&&v.unit===vs[0].unit);
