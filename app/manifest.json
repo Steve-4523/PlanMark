@@ -1,8 +1,8 @@
 {
  "app": "PlanMark",
- "version": "1.9.11",
+ "version": "1.9.12",
  "minShell": "1.0.0",
- "notes": "Closing PlanMark after answering the Save changes question is no longer reported as a crash the next time it starts.",
+ "notes": "Callouts can have more than one leader: right-click a callout and choose Add leader. Each leader end has its own handle to drag.",
  "files": {
   "index.html": "c44efeaf8dd54397bdeff81c8c5fe66ac6329e3b9f5cc1c6c43e58e891b30394",
   "config.json": "ae2ca167ff35af4879d7a5e12308ea3e121e77a047e3e73b07ea208d4ce7dac7",
@@ -16,7 +16,7 @@
   "js/cad.js": "5ffefe9451396f13375c9221c1052349900407edd5b3d1525a1fa8a62be651a0",
   "js/cloud.js": "8b123e736d86c88c5f2d08e5a0de54dab4dcd2b3860986431e7a8f9c9da6f6c5",
   "js/compare3.js": "2b6f939190af7fc853394221c4f3dc52b7f232b4e34ca71c78e543c7c134977c",
-  "js/core.js": "ef804b280b424615a16a056fc91641bb7512c121332adc555b21164ea65ff8be",
+  "js/core.js": "985dbc2225676dd847864f06826dcb6aa297cc6f88b8f7c40acd98a823271f85",
   "js/d3fontkit.js": "3ca6847789a28897f79c3568fb49874b1e59ec0f675a1499e1286cb1bc6da096",
   "js/d3fonts.js": "c74638e23c0c211fc10d36cc5e96ea854587df5aeb44091bca134110561800fa",
   "js/desktop.js": "fbac0f803fdd7596a41c84bdab2a6f632ad8bab0cd15fa52fedcd9aaaeb784dc",
@@ -44,12 +44,12 @@
   "js/projects.js": "20ee06b7e25c5d477f1ed9267d0f64e82d700239ea6da3b2257f48d7554f0426",
   "js/propstabs.js": "1bbffee56852d29eb0a9efe8032040146a136cf76075686204b583ba0bc9a638",
   "js/qa1.js": "a5198d2baa3dfb89f45404b75c02e191cde56d3d55ad0357eb3c38176f277dda",
-  "js/qa2.js": "fbe078b67c8c75f2f815af4a90c354b06079fb97febd6d6b3b0c056649885d6a",
+  "js/qa2.js": "7f0134eea4fd8b7ad475aa7aca364a89b2cb4d01eb4ca30d25dcc820f8278b33",
   "js/qa3.js": "54f31a0962eef42976869398cf547712a4ba6034f12d2312f9b8f9105e41f2b9",
   "js/qa4.js": "f307452df272eef75519527aba83f2ea7ffa1461e9c28d3f71452ba133860032",
   "js/qa5.js": "7b08258303cadb1fe16487b2ec009172389de81a37f67a57bbed795ae82ea633",
   "js/qa6.js": "02352b149a9c9da7ee39757433d9ad89ed4ba57d77aa41dd32b3a2a5bed71da7",
-  "js/quick.js": "6547b023bdb3c8629178ec11dd29cb6048686aa8ead03745ef98d2088da8b514",
+  "js/quick.js": "0bd788095a9d0a6ac041707ff5d7f244afa4510a9cb8435af9ddbb1de274269b",
   "js/revit.js": "c233a1756903467dad52ff123eb9be22fd47263556338dc74ff87beeb54c13c6",
   "js/revu.js": "43814ecaf70070a2192d3fe795cea93e9695d3af1a440912fcc130da1489fb63",
   "js/scaledetect.js": "90afd2aa80cd709ce9ac3a60f83e36646d24facc7834ae71af0ed54ec608a304",
@@ -59,7 +59,7 @@
   "js/sheetlinks.js": "bdd0c8973e5828eff51647c1993e33acf8c1fa462c64c9fff5093ce835ec1a1f",
   "js/snap.js": "bdb8bfdce6a098018d41da79235790dbf536608f8abc8850582da1652ad05b78",
   "js/studio.js": "40722b9467be364724490d0a58162bfcd7007927ea96df7f773aee1e2baef920",
-  "js/styles2.js": "846c5fc2478f2a3c675b49b1c8bf54ff9be5767e3d5065ee16dfe6ee3edd7072",
+  "js/styles2.js": "17520c4568f90c8b79208b23fcc7c902f8641f3043baa479a228145800e93ef0",
   "js/takeoff2.js": "dfced1b25b6c6ae7e9165e947ae0aa8f8b8abc74b8567c6614c6f32cfde0f66e",
   "js/takeoffcheck.js": "b029fbe7346d1f9dfce32c70ebdf8596bcf41fbfa7071c04e9bdd90531481840",
   "js/takeoffproof.js": "f8325856c5d629a7459e0b330d73756669e966f261eec93e2ac69baf42616628",
@@ -68,6 +68,6 @@
   "js/toolbox.js": "2d091caf68e198ff44e5cb1e9dad251845edea9b9e3623ceddc12c1992a548e9",
   "js/toolgroups.js": "0f9ac96a9b2a723ce61f456135a4f8fed0710cbe9db4b1efaab2ee34b29af0a2",
   "js/views.js": "e641f061d2f54040c4bc82fc81d2fcdecba0a597491a87fb6e1a479fcd7ca16b",
-  "js/workspace.js": "dab6dfe1f17f244f6e5aab35183e4ddcd595da430747f85e593f6464d200f11f"
+  "js/workspace.js": "d5d886530746446b0cd4b1619eb08e9bad8b1789203f0d3e0541bbccdf40ebc0"
  }
 }

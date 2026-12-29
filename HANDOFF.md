@@ -31,8 +31,9 @@ A Bluebeam Revu-style PDF markup and takeoff app for the owner of a New Jersey h
 - Many updates in one day made his app reload over and over. So: finished changes go to the holding branch `next`
   (not live). Publish to `main` when he says "update" or "publish", or straight away when it is serious (lost work,
   crash, freeze). Tell him each time what is waiting.
-- Waiting in `next` right now: typed sizes on any measurement and on each of its sides (double-click a number on the
-  sheet, or Properties > Measure); a typed size also becomes the measured size. Tested in `tools/tests/test_typed.py`.
+- Changed by Steve on 2026-12-29: whatever is waiting in `next` is published automatically every night by the
+  "PlanMark report check" task (9:40 PM Eastern) if every browser check passes, together with that night's fixes, as
+  one version. During the day, finished changes still go to `next` unless he says "update" or it is serious.
 
 ## How to publish
 
