@@ -61,7 +61,12 @@ async function lastTime(){try{
     if(a&&!a.clean)died(a);
     try{localStorage.removeItem(k)}catch(e){}}
  }catch(e){}}
-beat(false);setInterval(()=>beat(false),5000);
+// 1.9.11: the Windows app closes a window that had unsaved changes (after Save / Don't Save) without the usual closing
+// events, so the page says goodbye itself first; otherwise the next start took that ordinary close for a crash (report #6).
+// The goodbye only stands for a few seconds: a window that stays open after all is watched again.
+let bye=0;
+function closing(){try{bye=Date.now();log('END','window closed after the save question');flush();beat(true)}catch(e){}}
+beat(false);setInterval(()=>beat(bye&&Date.now()-bye<8000),5000);
 try{if(navigator.locks&&navigator.locks.request)navigator.locks.request(MINE,()=>{held=true;beat(false);return new Promise(()=>{})}).catch(()=>{})}catch(e){}
 lastTime();
 addEventListener('pagehide',()=>{log('END','window closed or reloaded');flush();beat(true)});
@@ -97,6 +102,6 @@ document.addEventListener('visibilitychange',()=>log('VIEW',document.hidden?'win
 function text(){flush();return'PlanMark problem report · made '+stamp()+'\n'+navigator.userAgent+'\n\n'+lines.join('\n')+'\n'}
 function save(){try{const b=new Blob([text()],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PlanMark-report-'+stamp().replace(/[: ]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);try{toast('Problem report saved to your Downloads folder')}catch(e){}}catch(e){}
   send('manual','Problem report saved by the user'+(firstBad?' · '+firstBad:'')).then(ok=>{try{toast(ok?'Problem report also sent to Claude for the evening check':'Could not send the problem report now — it will be sent next time')}catch(e){}})}
-window.PMLog={log,text,save,send,get lines(){return lines.slice()},note:s=>{lastDo=String(s)}};
+window.PMLog={log,text,save,send,closing,get lines(){return lines.slice()},note:s=>{lastDo=String(s)}};
 window.PM_EXTRA_CMDS_LOG=()=>[{id:'log:save',menu:'Help',label:'Save problem report…',key:'',run:save}];
 })();
