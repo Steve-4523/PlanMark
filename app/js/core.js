@@ -344,7 +344,8 @@ function redrawPage(n){const p=S.pages[n-1];if(!p)return;p._stale=false;let h=''
   if((d.type==='image'||d.type==='vsnap')&&pm.pts.length>=2){try{pm.img=d.type==='image'?S.imageSrc:(window.PMStyles2&&PMStyles2.getClip&&PMStyles2.getClip()||{}).png}catch(e){}
    const b=normBox(pm.pts[0],pm.pts[1]);h+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="rgba(61,139,253,.08)" stroke="#3d8bfd" stroke-width="${1.2/S.zoom}" stroke-dasharray="${5/S.zoom}" pointer-events="none"/>`}
   h+=markupSvg(pm,true);
-  const r=4/S.zoom;h+=d.pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#fff" stroke="#3d8bfd" stroke-width="${1.5/S.zoom}" pointer-events="none"/>`).join('')}
+  // (a pen or highlighter stroke shows as the stroke itself while it is drawn, without a dot on every point)
+  const r=4/S.zoom;if(T[d.type].kind!=='free')h+=d.pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#fff" stroke="#3d8bfd" stroke-width="${1.5/S.zoom}" pointer-events="none"/>`).join('')}
  if(G&&G.k==='marquee'&&G.p===p){const b=normBox(G.a,G.b);h+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="rgba(61,139,253,.12)" stroke="#3d8bfd" stroke-width="${1/S.zoom}" stroke-dasharray="${4/S.zoom}"/>`}
  for(const id of S.sel){const m=byId(id);if(!m||m.page!==n)continue;const b=bboxOf(m),pd=4/S.zoom;
   h+=`<rect x="${b[0]-pd}" y="${b[1]-pd}" width="${b[2]-b[0]+2*pd}" height="${b[3]-b[1]+2*pd}" fill="none" stroke="#3d8bfd" stroke-width="${1/S.zoom}" stroke-dasharray="${4/S.zoom} ${3/S.zoom}" pointer-events="none"/>`;
