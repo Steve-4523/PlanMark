@@ -103,7 +103,7 @@ try{dv.onCloseRequest(async a=>{const dirty=openDocs().filter(d=>isDirty(d.key))
  if(a==='discard'){dirty.forEach(d=>revert(d.key))}
  else if(a==='save'){for(const d of dirty){const V=window.PMViews;if(d.tid!=null&&V.curTab!==d.tid){V.switchTo(d.tid);await new Promise(r=>setTimeout(r,250))}if(!await save(false)){refresh();return}}}
  else return;
- QA.allowUnload=true;refresh();setTimeout(()=>dv.closeWindow(),50)})}catch(e){}
+ QA.allowUnload=true;refresh();setTimeout(()=>{try{window.PMLog&&window.PMLog.closing&&window.PMLog.closing()}catch(e){}dv.closeWindow()},50)})}catch(e){}
 
 /* ---- menus from the keyboard, the Windows way: tap Alt, then the letter (Alt, F = File); arrows, Enter and Esc work in
    open menus. Alt+letter itself stays with PlanMark's Revu-style panel shortcuts (Alt+T Thumbnails, Alt+L Markups list…). */
