@@ -169,7 +169,8 @@ openBytes=async function(bytes,name,restored){
  if(!S.pdf){tabs.splice(tabs.indexOf(t),1);curTab=null;if(prev&&tabs.includes(prev)){curTab=prev.id;unstash(prev);afterSwitchUI(prev)}else renderTabs();return}
  t.name=S.fileName;renderTabs();applyMode();recordNav()};
 let dragTab=null,dragFrom=0;
-function tabHtml(list,cur){return list.map(t=>`<div class="dtab ${t.id===cur?'on':''}" data-tid="${t.id}" draggable="true" title="${esc(t.name)}"><span class="nm">${esc(t.name||'Untitled')}</span>${(t.id===curTab?curRot:t.rot)?`<small title="View rotated">⟳${t.id===curTab?curRot:t.rot}°</small>`:''}<button class="cx" data-close="${t.id}" title="Close (Ctrl+W)">✕</button></div>`).join('')+`<button class="tplus" title="Open PDF in a new tab">+</button>`}
+{const st=document.createElement('style');st.textContent='.dtab .dty{display:none;flex:none;font-weight:700;margin-left:1px}.dtab.qa6dirty .dty{display:inline}';document.head.appendChild(st)}   // unsaved-changes star: after the name, so a name cut short with … still shows it
+function tabHtml(list,cur){return list.map(t=>`<div class="dtab ${t.id===cur?'on':''}${window.PMQA6&&PMQA6.tabDirty&&PMQA6.tabDirty(t.id)?' qa6dirty':''}" data-tid="${t.id}" draggable="true" title="${esc(t.name)}"><span class="nm">${esc(t.name||'Untitled')}</span><span class="dty" title="Unsaved changes">*</span>${(t.id===curTab?curRot:t.rot)?`<small title="View rotated">⟳${t.id===curTab?curRot:t.rot}°</small>`:''}<button class="cx" data-close="${t.id}" title="Close (Ctrl+W)">✕</button></div>`).join('')+`<button class="tplus" title="Open PDF in a new tab">+</button>`}
 function renderTabs(){const bar=$('#tabBar');if(!bar)return;if(P2.on)paneTidy();
  bar.innerHTML=tabHtml(P2.on?tabs.filter(t=>PN.ids[PN.act].includes(t.id)):tabs,curTab);
  for(const P of pool)if(P.bar)P.bar.innerHTML='';if(P2.on)for(const[s,P]of passive())if(P.bar)P.bar.innerHTML=tabHtml(tabs.filter(t=>PN.ids[s].includes(t.id)),P.tabId)}

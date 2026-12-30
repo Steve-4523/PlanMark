@@ -50,11 +50,15 @@ const curPage=n=>{if(n!==S.cur){S.cur=n;try{updateCurUI()}catch(e){}}};
 const NO_AGAIN=new Set(['image','fattach','symbol','cstamp','review','texthl','underline','strikeout','squiggly','hlink','viewport','space','calibrate']);
 // Add leader (Bluebeam): the next click on the same sheet is where the new arrow points. Esc or a click elsewhere cancels.
 function addLeader(m){const p=S.pages[m.page-1];if(!p)return;setTool('select');setSel([m.id],true);viewer.classList.add('pmPick');const was=viewer.style.cursor;viewer.style.cursor='crosshair';toast('Click where the new leader should point');
- const end=()=>{viewer.style.cursor=was;viewer.classList.remove('pmPick');removeEventListener('pointerdown',down,true);removeEventListener('keydown',key,true)};
- const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end()}};
- const down=e=>{if(e.button!==0){end();return}const hp=e.target&&e.target.closest&&e.target.closest('#viewer')?pageFromEvent(e):null;end();if(!hp||hp.num!==m.page||!byId(m.id))return;
-  e.preventDefault();e.stopImmediatePropagation();pushUndo();m.pts.push(toPt(e,hp));m.modified=Date.now();commit();redrawPage(m.page);setSel([m.id],true)};
- setTimeout(()=>{addEventListener('pointerdown',down,true);addEventListener('keydown',key,true)},0)}
+ // the new arrow is drawn from the box to the mouse as it moves, and only becomes part of the callout on the click
+ const n0=m.pts.length;let live=false;const drop=()=>{if(live&&byId(m.id)&&m.pts.length===n0+1){m.pts.pop();live=false;redrawPage(m.page)}};
+ const end=()=>{viewer.style.cursor=was;viewer.classList.remove('pmPick');removeEventListener('pointerdown',down,true);removeEventListener('pointermove',move,true);removeEventListener('keydown',key,true)};
+ const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();drop();end()}};
+ const at=e=>{const hp=e.target&&e.target.closest&&e.target.closest('#viewer')?pageFromEvent(e):null;return hp&&hp.num===m.page?toPt(e,hp):null};
+ const move=e=>{if(!byId(m.id)){end();return}const q=at(e);if(!q){drop();return}if(live)m.pts[n0]=q;else{m.pts.push(q);live=true}redrawPage(m.page)};
+ const down=e=>{const q=e.button===0?at(e):null;drop();end();if(!q||!byId(m.id))return;
+  e.preventDefault();e.stopImmediatePropagation();pushUndo();m.pts.push(q);m.modified=Date.now();commit();redrawPage(m.page);setSel([m.id],true)};
+ setTimeout(()=>{addEventListener('pointerdown',down,true);addEventListener('pointermove',move,true);addEventListener('keydown',key,true)},0)}
 function another(m){if(m.type==='stamp'&&m.text)S.stampText=m.text;setTool(m.type,{style:clone(m.style),subject:m.subject})}
 function continueCount(m){curPage(m.page);setTool('count',{style:clone(m.style),subject:m.subject});S.countId=m.id;try{showFinish()}catch(e){}toast('Click each item to add it to this count — press Enter when done')}
 function showInList(m){try{if(document.body.classList.contains('dl')){if(!document.body.classList.contains('dlML'))$('#dlMLBtn').click()}else{const ml=$('#mlist');if(ml&&ml.style.display==='none'){ml.style.display='';scheduleRender()}}}catch(e){}
@@ -70,6 +74,11 @@ function markupItems(items,{m,from}){
  if(one){const v=valueOf(m),sc=scaleFor(m.page),isMeas=!!(T[m.type]&&(T[m.type].meas||m.type==='count'));
   if(v){top.push({head:`${subj} · ${v.text}${v.kind==='count'?(v.v===1?' item':' items'):''}`});top.push({label:'Copy the value',run:()=>copyText(v.text,v.text)})}
   else top.push({head:subj});
+  // spelling: each underlined word offers its corrections right here (the underline alone gave no way to accept one)
+  try{const W=window.PMWorkspace;if(W&&W.P.spellUnderline&&m.text&&!m.locked&&!m.lock&&['text','callout','typewriter','cloudplus'].includes(m.type)){const seen=new Set();
+   for(const x of W.misspelled(m.text)){if(/^[A-Z]/.test(x.w)||seen.has(x.w)||seen.size>=3)continue;seen.add(x.w);
+    for(const sg of W.suggest(x.w).slice(0,3))top.push({label:`${x.w} → ${sg}`,run:()=>{const t=byId(m.id);if(!t||t.text.slice(x.i,x.i+x.w.length)!==x.w)return;pushUndo();t.text=t.text.slice(0,x.i)+sg+t.text.slice(x.i+x.w.length);t.modified=Date.now();commit();redrawPage(t.page)}});
+    top.push({label:`Add “${x.w}” to dictionary`,run:()=>{W.addDictWord(x.w);redrawPage(m.page)}})}}}catch(e){}
   if(isMeas&&m.type!=='count'&&sc.none)top.push({label:'Scale is not set — set it…',run:()=>{curPage(m.page);scaleDialog()}});
   if(window.PMInlineText&&(PMInlineText.types.has(m.type)||m.type==='note'||m.type==='flag')&&!m.locked&&!m.lock)top.push({label:m.type==='note'||m.type==='flag'?'Edit note…':'Edit text',key:'Double-click',run:()=>PMInlineText.edit(m)});
   if(m.type==='count'&&!m.locked)top.push({label:'Add more to this count',run:()=>continueCount(m)});

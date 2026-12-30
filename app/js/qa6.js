@@ -47,9 +47,10 @@ QA.anyDirty=()=>{try{return openDocs().some(d=>isDirty(d.key))}catch(e){return t
 let lastSent='';
 function refresh(){const docs=openDocs(),names=docs.filter(d=>isDirty(d.key)).map(d=>d.name);
  const s=JSON.stringify(names);if(s!==lastSent){lastSent=s;try{dv.setDirty(names)}catch(e){}}
- for(const d of docs){const el=d.tid!=null&&document.querySelector(`#tabBar .dtab[data-tid="${d.tid}"]`);if(el)el.classList.toggle('qa6dirty',isDirty(d.key))}
+ for(const d of docs){if(d.tid!=null)for(const el of document.querySelectorAll(`.dtab[data-tid="${d.tid}"]`))el.classList.toggle('qa6dirty',isDirty(d.key))}
  const cur=docs.find(d=>d.cur);if(cur&&S.fileName){const want=(isDirty(cur.key)?'*':'')+S.fileName+' — PlanMark';if(document.title!==want&&/PlanMark$/.test(document.title))document.title=want}}
-const st=document.createElement('style');st.textContent='#tabBar .dtab.qa6dirty .nm::after{content:" *";font-weight:700}';document.head.appendChild(st);
+const st=document.createElement('style');document.head.appendChild(st);   // (other rules are added to this further down; the star's own rule lives in views.js)
+QA.tabDirty=tid=>{try{const d=openDocs().find(x=>x.tid===tid);return!!(d&&isDirty(d.key))}catch(e){return false}};
 H.ready.push(()=>{const bar=$('#tabBar');if(bar)new MutationObserver(()=>refresh()).observe(bar,{childList:true});setInterval(refresh,1500)});
 
 /* ---- Save (same file) and Save As */

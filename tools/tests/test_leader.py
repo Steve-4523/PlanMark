@@ -23,7 +23,9 @@ async def main():
     item=pg.get_by_text('Add leader',exact=True);chk('menu shows Add leader',await item.count()>0)
     chk('no Remove yet',await pg.get_by_text('Remove added leader',exact=True).count()==0)
     await item.first.click();await pg.wait_for_timeout(300)
-    t=await xy(420,330);await pg.mouse.click(t[0],t[1]);await pg.wait_for_timeout(500)
+    t=await xy(420,330);h=await xy(350,200);await pg.mouse.move(h[0],h[1],steps=3);await pg.wait_for_timeout(200)
+    L=await pts();chk('arrow follows the mouse before the click',len(L)==4 and abs(L[3][0]-350)<3 and abs(L[3][1]-200)<3);chk('preview arrow is drawn',await arrows()>a0)
+    await pg.mouse.move(t[0],t[1],steps=3);await pg.mouse.click(t[0],t[1]);await pg.wait_for_timeout(500)
     P=await pts();chk('leader added where clicked',len(P)==4 and abs(P[3][0]-420)<2 and abs(P[3][1]-330)<2)
     chk('box and first arrow unchanged',P[0]==[400,150] and P[1][0]==150)
     chk('second arrow is drawn',await arrows()>a0)
@@ -46,7 +48,7 @@ async def main():
     chk('last one removed',len(await pts())==4)
     await ev("undo()");await pg.wait_for_timeout(300);chk('undo brings it back',len(await pts())==5)
     # Esc cancels
-    await pg.mouse.click(c[0],c[1],button='right');await pg.wait_for_timeout(500);await pg.get_by_text('Add leader',exact=True).first.click();await pg.wait_for_timeout(300);await pg.keyboard.press('Escape');await pg.mouse.click(t3[0]+300,t3[1]+500);await pg.wait_for_timeout(400)
+    await pg.mouse.click(c[0],c[1],button='right');await pg.wait_for_timeout(500);await pg.get_by_text('Add leader',exact=True).first.click();await pg.wait_for_timeout(300);hh=await xy(300,500);await pg.mouse.move(hh[0],hh[1],steps=3);await pg.wait_for_timeout(150);await pg.keyboard.press('Escape');await pg.wait_for_timeout(150);await pg.mouse.click(t3[0]+300,t3[1]+500);await pg.wait_for_timeout(400)
     chk('Esc cancels',len(await pts())==5)
     # duplicate keeps the leaders, moved together
     chk('copy keeps leaders',await ev("JSON.parse(JSON.stringify(byId(__c))).pts.length")==5)
