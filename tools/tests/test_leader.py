@@ -19,7 +19,7 @@ async def main():
     arrows=lambda: ev("(()=>{const g=S.pages[0].svg.querySelector('[data-id=\"'+__c+'\"]')||S.pages[0].svg;return g.querySelectorAll('path,polygon,line,polyline').length})()")
     a0=await arrows()
     # right-click the box -> menu has Add leader
-    c=await xy(240,275);await pg.mouse.click(c[0],c[1],button='right');await pg.wait_for_timeout(500)
+    c=await xy(240,260);await pg.mouse.click(c[0],c[1],button='right');await pg.wait_for_timeout(500)
     item=pg.get_by_text('Add leader',exact=True);chk('menu shows Add leader',await item.count()>0)
     chk('no Remove yet',await pg.get_by_text('Remove added leader',exact=True).count()==0)
     await item.first.click();await pg.wait_for_timeout(300)
@@ -33,7 +33,7 @@ async def main():
     await pg.mouse.move(t[0],t[1]);await pg.mouse.down();t2=await xy(480,380);await pg.mouse.move(t2[0],t2[1],steps=6);await pg.mouse.up();await pg.wait_for_timeout(400)
     P=await pts();chk('new end can be dragged',abs(P[3][0]-480)<4 and abs(P[3][1]-380)<4 and P[0]==[400,150])
     # drag the text box: both arrow ends stay put
-    c=await xy(240,275);await pg.mouse.move(c[0],c[1]);await pg.mouse.down();c2=await xy(200,400);await pg.mouse.move(c2[0],c2[1],steps=6);await pg.mouse.up();await pg.wait_for_timeout(400)
+    c=await xy(240,260);await pg.mouse.move(c[0],c[1]);await pg.mouse.down();c2=await xy(200,400);await pg.mouse.move(c2[0],c2[1],steps=6);await pg.mouse.up();await pg.wait_for_timeout(400)
     Q=await pts();chk('box moved',abs(Q[1][0]-(150-40))<6);chk('both arrow ends stayed',Q[0]==[400,150] and abs(Q[3][0]-P[3][0])<.01 and abs(Q[3][1]-P[3][1])<.01)
     # editing the text keeps the added leader
     await ev("(()=>{const m=byId(__c);m.text='Can we make 3080 as per plan and a longer line that wraps onto more rows';commit();redrawPage(1)})()");await pg.wait_for_timeout(300)
