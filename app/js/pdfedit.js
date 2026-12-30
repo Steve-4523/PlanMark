@@ -495,7 +495,7 @@ async function annotMarkups(R_,a,st,n,pr){const{L,nmOf,txt,num}=R_,ms=[];const r
    const face={};if(hint.font)face.font=hint.font;if(hint.bold)face.bold=true;if(hint.italic)face.italic=true;
    const cl=nums('CL');
    if(cl&&cl.length>=4){const tc=hint.color||(pr&&pr.color)||'#000000';   // a callout's picture also holds its pointer line, so its colours are read from its settings
-    add('callout',[V(cl[0],cl[1]),vr[0],vr[1]],{text:words,comment:'',style:Object.assign({fontSize:size,color:tc,stroke:color,fill:fill||'#ffffff'},face)});break}
+    add('callout',[V(cl[0],cl[1]),vr[0],vr[1]],{text:words,comment:'',boxText:words,style:Object.assign({fontSize:size,color:tc,stroke:color,fill:fill||'#ffffff'},face)});break}
    const tc=(pr&&pr.color)||hint.color||'#000000';
    // words turned sideways on the sheet stay exactly as drawn (as a picture); the words themselves are kept in the comment
    if(seen&&!pr.upright&&pr.png){add('image',vr,{img:pr.png,comment:words,style:{width:0,opacity:1}});break}

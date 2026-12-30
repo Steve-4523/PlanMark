@@ -542,13 +542,15 @@ function updStatus(){const st=$('#status');if(!st)return;let w=$('#wsStat');if(!
 // Each note is measured once and again only when its words, width or font change (it used to be re-measured, and its whole
 // sheet redrawn, for every note on every edit: 13 seconds of frozen window on a set with thousands of markups).
 const asSeen=new WeakMap();
-function autoSize(){if(!P.autoSize)return;let ch=false;const pgs=new Set();for(const m of S.markups){if(m.type!=='text'||!m.text||m.locked)continue;let b=normBox(m.pts[0],m.pts[1]);
+function autoSize(){if(!P.autoSize)return;let ch=false;const pgs=new Set();for(const m of S.markups){if((m.type!=='text'&&m.type!=='callout')||!m.text||m.locked)continue;const i0=m.type==='callout'?1:0;if(m.pts.length<i0+2)continue;   // a callout's box is fitted like a text box (its arrows stay where they point)
+  const setBox=(p0,p1)=>{if(i0)m.pts=[m.pts[0],p0,p1,...m.pts.slice(3)];else m.pts=[p0,p1]};if(window.QA2&&QA2.editing===m.id)continue;   // not while its words are being typed
+  let b=normBox(m.pts[i0],m.pts[i0+1]);
  {const k=m.text+'|'+b.join(',')+'|'+(m.style.fontSize||12)+'|'+(m.style.font||'')+(m.style.bold?'b':'')+(m.style.italic?'i':'');if(m.boxText==null&&asSeen.get(m)===k)continue;asSeen.set(m,k)}const fs=m.style.fontSize||12,pad=Math.max(3,fs*.35),st={font:m.style.font,bold:m.style.bold,italic:m.style.italic};
  // a note read from another app comes with the box its author drew, often far bigger than its words: it is fitted to the words,
  // once (width too; never wider than it was). From 1.6.2 to 1.6.6 such boxes were left at their full size.
- if(m.boxText!=null){if(m.boxText===m.text){const w=Math.max(...wrap(m.text,b[2]-b[0]-pad*2,fs,st).map(l=>tw(l,fs,st.bold,st.font,st.italic)))+pad*2+2;if(w<b[2]-b[0]-.5){m.pts=[[b[0],b[1]],[b[0]+w,b[3]]];b=normBox(m.pts[0],m.pts[1]);ch=true;pgs.add(m.page)}}delete m.boxText}
+ if(m.boxText!=null){if(m.boxText===m.text){const w=Math.max(...wrap(m.text,b[2]-b[0]-pad*2,fs,st).map(l=>tw(l,fs,st.bold,st.font,st.italic)))+pad*2+2;if(w<b[2]-b[0]-.5){setBox([b[0],b[1]],[b[0]+w,b[3]]);b=normBox(m.pts[i0],m.pts[i0+1]);ch=true;pgs.add(m.page)}}delete m.boxText}
  const need=wrap(m.text,b[2]-b[0]-pad*2,fs,st).length*fs*1.2+pad*2;
- if(Math.abs((b[3]-b[1])-need)>.5&&need>fs){m.pts=[[b[0],b[1]],[b[2],b[1]+need]];ch=true;pgs.add(m.page)}}for(const n of pgs){const p=S.pages[n-1];if(p&&(p.vis||(window.pmPageWanted&&pmPageWanted(n))))redrawPage(n);else if(p)p._stale=true}return ch}
+ if(Math.abs((b[3]-b[1])-need)>.5&&need>fs){setBox([b[0],b[1]],[b[2],b[1]+need]);ch=true;pgs.add(m.page)}}for(const n of pgs){const p=S.pages[n-1];if(p&&(p.vis||(window.pmPageWanted&&pmPageWanted(n))))redrawPage(n);else if(p)p._stale=true}return ch}
 
 /* ===================== session memory (reopen last files) ===================== */
 function rememberSession(){try{const tabs=(V().tabs||[]).map(t=>t.name).filter(Boolean);LS.set('pm:ws:session',tabs.length?tabs:(S.fileName?[S.fileName]:[]))}catch(e){}}
