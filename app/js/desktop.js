@@ -25,7 +25,7 @@ function tick(force){if(!pend)return;if(localStorage.getItem('pm:upd:auto')==='0
  try{if(window.PMAccount&&PMAccount.AC.user)PMAccount.push()}catch(e){}
  try{localStorage.setItem('pm:upd:resume',JSON.stringify({at:Date.now(),notes:pend.notes||''}));localStorage.setItem('pm:upd:did',String(pend.version||''))}catch(e){}
  setTimeout(()=>window.pmDesktop.reload(),350)}
-H.ready.push(()=>{try{window.pmDesktop.onOpenFile(f=>{if(f&&f.bytes)openBytes(new Uint8Array(f.bytes),f.name||'Document.pdf')})}catch(e){console.warn(e)}
+H.ready.push(()=>{try{window.pmDesktop.onOpenFile(f=>{if(f&&f.bytes)openQueued(()=>openBytes(new Uint8Array(f.bytes),f.name||'Document.pdf'))})}catch(e){console.warn(e)}
  try{window.pmDesktop.onUpdateReady&&window.pmDesktop.onUpdateReady(st=>{if(st&&st.state==='ready')applySoon(st)})}catch(e){}
  // Coming back from an automatic update: reopen the same files (page and zoom come back per file).
  try{const r=JSON.parse(localStorage.getItem('pm:upd:resume')||'null');localStorage.removeItem('pm:upd:resume');

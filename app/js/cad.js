@@ -514,6 +514,6 @@ const DROPPABLE=/\.(pdf|dwg|dxf|ifc|rvt|rfa)$/i;
 addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 addEventListener('drop',e=>{if(e.defaultPrevented)return;const all=[...((e.dataTransfer&&e.dataTransfer.files)||[])];if(!all.length)return;e.preventDefault();
  const fs=all.filter(f=>DROPPABLE.test(f.name));if(!fs.length){toast('PlanMark opens PDF, DWG, DXF, IFC and Revit files');return}
- fs.forEach((f,i)=>setTimeout(()=>openFile(f),i*400))});
+ fs.forEach(f=>openQueued(()=>openFile(f)))});
 window.PMCad={CAD,openCadBytes,openCadFile,showDoc,closeDoc,hidePane,openDialog,docOf,readCad,compile,cadToPdf};
 })();

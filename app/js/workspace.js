@@ -4,7 +4,7 @@
    spell check, auto-complete, status keys, Bluebeam-style keyboard shortcuts. */
 (function(){
 const WS_VER='1.4.0';   // the version the "What's new" list was last written for (not the app's version)
-const APP_VER='1.9.15';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
+const APP_VER='1.9.16';  // the app's version, written in by the release script: the website's About box showed WS_VER, so it said 1.4.0 for ever
 const DEF_P={menu:true,crosshair:false,docDark:false,viewMode:false,rememberPos:true,reopenLast:false,showFiles:false,defLayout:'',lockFitWidth:false,
  reverseWheel:false,wheelSens:1,maxZoom:64,snapSens:9,snapColor:'#ff00ff',autoSize:true,popups:true,popOpacity:.95,thumbSize:150,thumbMarkups:true,thumbView:true,
  noLineWeights:false,replyBadges:true,shortcutSet:'bluebeam',statusKeys:{1:'Open',2:'In Progress',3:'Completed',4:'Accepted',5:'Rejected',6:'Field Verify'},
@@ -578,7 +578,7 @@ H.ready.push(()=>{setTimeout(()=>{installWrappers();buildCmds();buildMenu();appl
  $('#mlBody').addEventListener('contextmenu',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;e.preventDefault();const m=byId(tr.dataset.id);if(m)markupMenu(e.clientX,e.clientY,m,'list')});
  document.addEventListener('contextmenu',e=>{const t=e.target.closest&&e.target.closest('#tabBar [data-tid],.tabBar2 [data-tid]');if(t){e.preventDefault();const vw=V();tabMenu(e.clientX,e.clientY,t.dataset.tid,!!t.closest('.tabBar2'),vw.slotOfBar?vw.slotOfBar(t.closest('#tabBar,.tabBar2')):null)}});
  document.addEventListener('keydown',e=>{if(e.key==='F10'&&e.shiftKey&&S.sel.size){e.preventDefault();const m=sel()[0],p=S.pages[m.page-1],b=bboxOf(m),r=p.el.getBoundingClientRect();markupMenu(r.left+b[2]*S.zoom,r.top+b[1]*S.zoom,m)}},true);
- decorateThumbs();banner(false);if(P.showFiles)switchTab('files');if(P.reopenLast&&!S.pages.length)reopenSession();
+ decorateThumbs();banner(false);if(P.showFiles)switchTab('files');if(P.reopenLast&&!S.pages.length)openQueued(reopenSession);
  if(P.spellUnderline)setTimeout(()=>loadDict().then(()=>redrawAll()).catch(()=>{}),3000)},0)});
 window.addEventListener('beforeunload',rememberSession);
 function addDictWord(w){const d=LS.get('pm:ws:dict',[]);d.push(String(w).toLowerCase());LS.set('pm:ws:dict',[...new Set(d)]);if(WS.dict)WS.dict.add(String(w).toLowerCase())}

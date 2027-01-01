@@ -419,6 +419,11 @@ async function pump(){if(rBusy){if(rBusy._pre&&rBusy.task&&S.pages.some(p=>p.vis
 const io=new IntersectionObserver(es=>{for(const e of es){const p=S.pages[+e.target.dataset.p-1];if(p){p.vis=e.isIntersecting;if(p.vis&&p._stale)redrawPage(p.num)}}scheduleRender()},{root:viewer,rootMargin:'400px'});
 
 /* ---------- open / build ---------- */
+// Files that arrive from outside (Windows "open with", a drop of several files, last session's files) are opened one
+// at a time. Two opens running at once shared the same state: one file was lost and pdf.js said "Transport destroyed"
+// (problem report #8). A stuck open gives way after a minute so it can never block the ones behind it.
+let _openQ=Promise.resolve();
+function openQueued(fn){const run=()=>Promise.race([Promise.resolve().then(fn),new Promise(r=>setTimeout(r,60000))]);const r=_openQ.then(run);_openQ=r.catch(e=>{console.warn(e)});return r}
 async function openFile(f){if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Please choose a PDF file');return}
  const b=new Uint8Array(await f.arrayBuffer());await openBytes(b,f.name)}
 async function openBytes(bytes,name,restored){
